@@ -582,11 +582,32 @@ class MemberDetailSheet extends StatelessWidget {
     required this.mealRate,
   });
 
+  static const List<ExpenseCategory> _coreMemberCategories = <ExpenseCategory>[
+    ExpenseCategory.rent,
+    ExpenseCategory.foodMoney,
+    ExpenseCategory.gas,
+    ExpenseCategory.electricity,
+    ExpenseCategory.internet,
+  ];
+
+  static const List<ExpenseCategory> _extraMemberCategories = <ExpenseCategory>[
+    ExpenseCategory.water,
+    ExpenseCategory.maid,
+    ExpenseCategory.service,
+    ExpenseCategory.household,
+  ];
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<SettingsController>().strings;
     final palette = context.palette;
     final isBangla = s.isBangla;
+
+    final categoriesToShow = <ExpenseCategory>[
+      ..._coreMemberCategories,
+      for (final cat in _extraMemberCategories)
+        if (summary.paidForCategory(cat) > 0) cat,
+    ];
 
     return MinimalSheetContainer(
       title: summary.member.name,
@@ -616,16 +637,16 @@ class MemberDetailSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          _DetailKeyValueRow(
-            label: s.memberRentPaidLabel,
-            value: AppFormatters.currency(summary.rentPaid, isBangla),
-          ),
-          Divider(height: 20, color: palette.border),
-          _DetailKeyValueRow(
-            label: s.memberFoodPaidLabel,
-            value: AppFormatters.currency(summary.foodMoneyPaid, isBangla),
-          ),
-          Divider(height: 20, color: palette.border),
+          for (final cat in categoriesToShow) ...[
+            _DetailKeyValueRow(
+              label: cat.label(s),
+              value: AppFormatters.currency(
+                summary.paidForCategory(cat),
+                isBangla,
+              ),
+            ),
+            Divider(height: 20, color: palette.border),
+          ],
           _DetailKeyValueRow(
             label: s.memberTotalSpendLabel,
             value: AppFormatters.currency(summary.totalUserSpend, isBangla),

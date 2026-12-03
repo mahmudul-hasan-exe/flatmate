@@ -11,6 +11,7 @@ class MemberMonthlySummary {
   final double otherBillsPaid;
   final double groceryPaid;
   final double paidExpenses;
+  final Map<ExpenseCategory, double> paidByCategory;
   final double settlementsSent;
   final double settlementsReceived;
   final double netBalance;
@@ -26,12 +27,21 @@ class MemberMonthlySummary {
     this.otherBillsPaid = 0.0,
     this.groceryPaid = 0.0,
     required this.paidExpenses,
+    this.paidByCategory = const {},
     required this.settlementsSent,
     required this.settlementsReceived,
     required this.netBalance,
   });
 
   double get totalUserSpend => rentPaid + foodMoneyPaid + otherBillsPaid;
+  double paidForCategory(ExpenseCategory cat) {
+    if (paidByCategory.containsKey(cat)) return paidByCategory[cat]!;
+    if (cat == ExpenseCategory.rent) return rentPaid;
+    if (cat == ExpenseCategory.foodMoney) return foodMoneyPaid;
+    if (cat == ExpenseCategory.grocery) return groceryPaid;
+    return 0.0;
+  }
+
   double get netSettlementAdjustment => settlementsSent - settlementsReceived;
 
   bool get getsBack => netBalance > 0.5;
@@ -120,6 +130,9 @@ class MonthlySummary {
     final groceryPaidByMember = <String, double>{
       for (final m in members) m.uid: 0.0,
     };
+    final categoryPaidByMember = <String, Map<ExpenseCategory, double>>{
+      for (final m in members) m.uid: <ExpenseCategory, double>{},
+    };
     final billShareByMember = <String, double>{
       for (final m in members) m.uid: 0.0,
     };
@@ -133,6 +146,10 @@ class MonthlySummary {
           (categoryTotals[exp.category] ?? 0.0) + exp.amount;
 
       final payerTracked = paidByMember.containsKey(exp.paidByUid);
+      if (payerTracked) {
+        final catMap = categoryPaidByMember[exp.paidByUid]!;
+        catMap[exp.category] = (catMap[exp.category] ?? 0.0) + exp.amount;
+      }
       if (exp.category.isFoodMoney) {
         totalFoodMoney += exp.amount;
         if (payerTracked) {
@@ -227,6 +244,9 @@ class MonthlySummary {
           otherBillsPaid: otherBillsPaidByMember[member.uid] ?? 0.0,
           groceryPaid: groceryPaidByMember[member.uid] ?? 0.0,
           paidExpenses: paidExp,
+          paidByCategory: Map<ExpenseCategory, double>.unmodifiable(
+            categoryPaidByMember[member.uid] ?? const {},
+          ),
           settlementsSent: sent,
           settlementsReceived: received,
           netBalance: net,

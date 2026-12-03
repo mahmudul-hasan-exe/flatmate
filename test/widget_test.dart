@@ -588,7 +588,7 @@ void main() {
       );
     });
 
-    testWidgets('MemberDetailSheet shows only rent, food money, and total spent', (
+    testWidgets('MemberDetailSheet shows rent, food money, utility bills, and total spent', (
       tester,
     ) async {
       final now = DateTime(2026, 12, 3);
@@ -630,6 +630,45 @@ void main() {
             createdAt: now,
           ),
           ExpenseModel(
+            id: 'g1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'গ্যাস বিল',
+            category: ExpenseCategory.gas,
+            amount: 780,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'el1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'বিদ্যুৎ বিল',
+            category: ExpenseCategory.electricity,
+            amount: 500,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'in1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'ওয়াইফাই বিল',
+            category: ExpenseCategory.internet,
+            amount: 400,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
             id: 'bz1',
             flatId: 'f1',
             monthKey: '2026-12',
@@ -649,7 +688,10 @@ void main() {
       final ms = summary.forMember('u1')!;
       expect(ms.rentPaid, 8000);
       expect(ms.foodMoneyPaid, 3000);
-      expect(ms.totalUserSpend, 11000);
+      expect(ms.paidForCategory(ExpenseCategory.gas), 780);
+      expect(ms.paidForCategory(ExpenseCategory.electricity), 500);
+      expect(ms.paidForCategory(ExpenseCategory.internet), 400);
+      expect(ms.totalUserSpend, 12680);
 
       await tester.pumpWidget(
         ChangeNotifierProvider(
@@ -657,21 +699,29 @@ void main() {
           child: MaterialApp(
             theme: ThemeData(extensions: const [FlatMatePalette.light]),
             home: Scaffold(
-              body: MemberDetailSheet(
-                summary: ms,
-                mealRate: summary.mealRate,
+              body: SingleChildScrollView(
+                child: MemberDetailSheet(
+                  summary: ms,
+                  mealRate: summary.mealRate,
+                ),
               ),
             ),
           ),
         ),
       );
 
-      expect(find.text('বাসা ভাড়া দিয়েছেন'), findsOneWidget);
-      expect(find.text('খাবারের টাকা দিয়েছেন'), findsOneWidget);
+      expect(find.text('বাসা ভাড়া'), findsOneWidget);
+      expect(find.text('খাবারের টাকা পরিশোধ'), findsOneWidget);
+      expect(find.text('গ্যাস বিল'), findsOneWidget);
+      expect(find.text('বিদ্যুৎ বিল'), findsOneWidget);
+      expect(find.text('ইন্টারনেট ও ওয়াইফাই'), findsOneWidget);
       expect(find.text('মোট খরচ হয়েছে'), findsNWidgets(2));
       expect(find.text('৳ ৮,০০০'), findsOneWidget);
       expect(find.text('৳ ৩,০০০'), findsOneWidget);
-      expect(find.text('৳ ১১,০০০'), findsNWidgets(2));
+      expect(find.text('৳ ৭৮০'), findsOneWidget);
+      expect(find.text('৳ ৫০০'), findsOneWidget);
+      expect(find.text('৳ ৪০০'), findsOneWidget);
+      expect(find.text('৳ ১২,৬৮০'), findsNWidgets(2));
       expect(find.text('০১৭১১-২২৩৩৪৪'), findsNothing);
       expect(find.text('চূড়ান্ত ব্যালেন্স'), findsNothing);
     });
