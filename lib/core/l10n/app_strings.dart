@@ -425,8 +425,6 @@ class AppStrings {
       _t('মাসিক সার্বিক খতিয়ান', 'Monthly Financial Summary');
   String get reportCategoryHeading =>
       _t('খাতওয়ারি খরচের অনুপাত', 'Category Breakdown');
-  String get reportMemberAuditHeading =>
-      _t('সদস্যভিত্তিক পূর্ণাঙ্গ হিসাব', 'Member Financial Audit');
 
   // Settings
   String get settingsProfileSection =>

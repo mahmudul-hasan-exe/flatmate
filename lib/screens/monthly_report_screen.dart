@@ -189,91 +189,6 @@ class MonthlyReportScreen extends StatelessWidget {
             );
           },
         ),
-        // Member Financial Audit
-        MinimalSectionHeader(title: s.reportMemberAuditHeading),
-        for (var i = 0; i < summary.memberSummaries.length; i++) ...[
-          if (i > 0) const SizedBox(height: 10),
-          Builder(
-            builder: (context) {
-              final ms = summary.memberSummaries[i];
-              return BentoCard(
-                onTap: () => showMinimalSheet<void>(
-                  context: context,
-                  builder: (_) => MemberDetailSheet(
-                    summary: ms,
-                    mealRate: summary.mealRate,
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        MonochromeAvatar(name: ms.member.name, size: 36),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            ms.member.name,
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              AppFormatters.currency(
-                                ms.totalUserSpend,
-                                isBangla,
-                              ),
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                            Text(
-                              s.memberTotalSpendLabel,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Divider(height: 1, color: palette.border),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _AuditMiniStat(
-                            label: s.memberRentPaidLabel,
-                            value: AppFormatters.currency(
-                              ms.rentPaid,
-                              isBangla,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: _AuditMiniStat(
-                            label: s.memberFoodPaidLabel,
-                            value: AppFormatters.currency(
-                              ms.foodMoneyPaid,
-                              isBangla,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: _AuditMiniStat(
-                            label: s.memberTotalSpendLabel,
-                            value: AppFormatters.currency(
-                              ms.totalUserSpend,
-                              isBangla,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
       ],
     );
 
@@ -315,37 +230,6 @@ class _MetricColumn extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleSmall,
-        ),
-      ],
-    );
-  }
-}
-
-class _AuditMiniStat extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _AuditMiniStat({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelSmall,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: context.palette.primaryText,
-              ),
         ),
       ],
     );
