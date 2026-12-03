@@ -623,6 +623,11 @@ class FlatNotificationModel {
     final amt = AppFormatters.currency(amount, s.isBangla);
     switch (type) {
       case NotificationType.expense:
+        if (categoryKey == ExpenseCategory.grocery.name) {
+          return s.isBangla
+              ? '$actorName বাজার করেছেন $amt'
+              : '$actorName shopped $amt';
+        }
         return s.isBangla
             ? '$actorName পরিশোধ করেছেন $amt'
             : '$actorName paid $amt';

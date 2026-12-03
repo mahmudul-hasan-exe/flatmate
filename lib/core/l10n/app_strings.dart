@@ -170,9 +170,13 @@ class AppStrings {
       _t('বাসা ভাড়া পরিশোধ তালিকা', 'Rent Payment Status');
   String get paidStatusBadge => _t('দিয়েছেন', 'Paid');
   String get unpaidStatusBadge => _t('দেননি', 'Unpaid');
+  String get bazaarDoneBadge => _t('করেছেন', 'Done');
+  String get bazaarNotDoneBadge => _t('করেননি', 'Pending');
   String get totalInCategoryLabel => _t('খাতে মোট খরচ', 'Total in Category');
   String get categoryMemberStatusHeading =>
       _t('সদস্যদের পরিশোধ অবস্থা', 'Member Payment Status');
+  String get bazaarMemberStatusHeading =>
+      _t('সদস্যদের বাজার অবস্থা', 'Member Bazaar Status');
   String get categoryLedgerHeading =>
       _t('এই খাতের খরচের তালিকা', 'Category Expenses');
   String addInCategoryBtn(String categoryName) =>
@@ -180,6 +184,16 @@ class AppStrings {
   String payersSummary(int paidCount, int totalCount) => isBangla
       ? '${_bnNum(paidCount)}/${_bnNum(totalCount)} জন দিয়েছেন'
       : '$paidCount/$totalCount paid';
+  String bazaaredSummary(int count, int totalCount) => isBangla
+      ? '${_bnNum(count)}/${_bnNum(totalCount)} জন করেছেন'
+      : '$count/$totalCount done';
+  String categoryCountSummary(int count, int totalCount, bool isBazaar) =>
+      isBazaar
+          ? bazaaredSummary(count, totalCount)
+          : payersSummary(count, totalCount);
+  String expenseStatusBadge(bool done, bool isBazaar) => isBazaar
+      ? (done ? bazaarDoneBadge : bazaarNotDoneBadge)
+      : (done ? paidStatusBadge : unpaidStatusBadge);
   String get addNewExpenseBtn => _t('নতুন খরচ যোগ করুন', 'Add New Expense');
   String get quickBentoSection => _t('দ্রুত মডিউল', 'Quick Modules');
   String get bentoMealsTitle => _t('মাসিক মিল হিসাব', 'Monthly Meals');
@@ -221,6 +235,11 @@ class AppStrings {
         'Everyone is settled up for this month. Zero outstanding balances.',
       );
   String get paidByPrefix => _t('পরিশোধ করেছেন:', 'Paid by');
+  String get bazaarByPrefix => _t('বাজার করেছেন:', 'Bazaar by');
+  String expenseActorPrefix(bool isBazaar) =>
+      isBazaar ? bazaarByPrefix : paidByPrefix;
+  String expenseActorQuestion(bool isBazaar) =>
+      isBazaar ? whoBazaaredLabel : whoPaidLabel;
   String get mealPoolBadge => _t('মিল রেটে যুক্ত', 'In meal rate');
 
   // Expense Categories

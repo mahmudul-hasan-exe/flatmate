@@ -258,7 +258,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                                       ),
                                                       const SizedBox(height: 2),
                                                       Text(
-                                                        '${s.paidByPrefix} ${exp.paidByName} · ${AppFormatters.date(exp.date, isBangla, includeYear: false)}',
+                                                        '${s.expenseActorPrefix(exp.category.isMealPool)} ${exp.paidByName} · ${AppFormatters.date(exp.date, isBangla, includeYear: false)}',
                                                         maxLines: 1,
                                                         overflow: TextOverflow
                                                             .ellipsis,
@@ -522,7 +522,11 @@ class _CategoryBentoGrid extends StatelessWidget {
               if (memberCount > 0) ...[
                 const SizedBox(height: 2),
                 Text(
-                  s.payersSummary(payerUids.length, memberCount),
+                  s.categoryCountSummary(
+                    payerUids.length,
+                    memberCount,
+                    cat.isMealPool,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall,

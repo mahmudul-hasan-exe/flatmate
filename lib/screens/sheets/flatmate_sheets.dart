@@ -334,7 +334,7 @@ class ExpenseDetailSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _DetailKeyValueRow(
-            label: s.whoPaidLabel,
+            label: s.expenseActorQuestion(expense.category.isMealPool),
             value: expense.paidByName,
           ),
           Divider(height: 20, color: palette.border),
@@ -726,7 +726,11 @@ class CategoryPaymentSheet extends StatelessWidget {
             ),
             const SizedBox(height: 18),
           ],
-          MinimalSectionHeader(title: s.categoryMemberStatusHeading),
+          MinimalSectionHeader(
+            title: category.isMealPool
+                ? s.bazaarMemberStatusHeading
+                : s.categoryMemberStatusHeading,
+          ),
           BentoCard(
             padding: EdgeInsets.zero,
             child: Column(
@@ -783,14 +787,18 @@ class CategoryPaymentSheet extends StatelessWidget {
                               Text(
                                 hasPaid
                                     ? AppFormatters.currency(paid, isBangla)
-                                    : s.unpaidStatusBadge,
+                                    : s.expenseStatusBadge(
+                                        false,
+                                        category.isMealPool,
+                                      ),
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                               const SizedBox(width: 8),
                               MinimalPill(
-                                label: hasPaid
-                                    ? s.paidStatusBadge
-                                    : s.unpaidStatusBadge,
+                                label: s.expenseStatusBadge(
+                                  hasPaid,
+                                  category.isMealPool,
+                                ),
                                 selected: hasPaid,
                               ),
                             ],
@@ -819,7 +827,7 @@ class CategoryPaymentSheet extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       subtitle: Text(
-                        '${s.paidByPrefix} ${catExpenses[i].paidByName} · ${AppFormatters.date(catExpenses[i].date, isBangla, includeYear: false)}',
+                        '${s.expenseActorPrefix(catExpenses[i].category.isMealPool)} ${catExpenses[i].paidByName} · ${AppFormatters.date(catExpenses[i].date, isBangla, includeYear: false)}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                       trailing: Text(

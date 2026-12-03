@@ -968,7 +968,7 @@ class _ExpenseListRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${s.paidByPrefix} ${expense.paidByName} · ${AppFormatters.date(expense.date, s.isBangla, includeYear: false)}',
+                    '${s.expenseActorPrefix(expense.category.isMealPool)} ${expense.paidByName} · ${AppFormatters.date(expense.date, s.isBangla, includeYear: false)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,

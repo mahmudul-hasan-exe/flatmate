@@ -674,5 +674,28 @@ void main() {
       expect(find.text('০১৭১১-২২৩৩৪৪'), findsNothing);
       expect(find.text('চূড়ান্ত ব্যালেন্স'), findsNothing);
     });
+
+    test('Uses bazaar-specific wording instead of paid-by wording for grocery', () {
+      const s = AppStrings(AppLanguage.bn);
+      expect(s.expenseActorPrefix(true), 'বাজার করেছেন:');
+      expect(s.expenseActorPrefix(false), 'পরিশোধ করেছেন:');
+      expect(s.expenseActorQuestion(true), 'কে বাজার করেছেন');
+      expect(s.expenseStatusBadge(true, true), 'করেছেন');
+      expect(s.expenseStatusBadge(false, true), 'করেননি');
+      expect(s.categoryCountSummary(1, 3, true), '১/৩ জন করেছেন');
+
+      final bazaarNotif = FlatNotificationModel(
+        id: 'n3',
+        flatId: 'f1',
+        type: NotificationType.expense,
+        actorUid: 'u1',
+        actorName: 'তানভীর',
+        categoryKey: ExpenseCategory.grocery.name,
+        amount: 1200,
+        readByUids: const ['u1'],
+        createdAt: DateTime(2026, 12, 3),
+      );
+      expect(bazaarNotif.body(s), 'তানভীর বাজার করেছেন ৳ ১,২০০');
+    });
   });
 }
