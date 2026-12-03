@@ -14,7 +14,7 @@ import '../models/monthly_summary.dart';
 import 'sheets/flatmate_sheets.dart';
 import 'widgets/food_fund_tracker_card.dart';
 
-enum _AccountsView { all, bills, grocery, settlements }
+enum _AccountsView { all, foodMoney, grocery, bills, settlements }
 
 class AccountsScreen extends StatefulWidget {
   const AccountsScreen({super.key});
@@ -36,11 +36,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
     final allExpenses = ctrl.monthExpenses;
     final filteredExpenses = switch (_view) {
-      _AccountsView.all => allExpenses,
+      _AccountsView.all =>
+        allExpenses.where((e) => !e.category.isFoodMoney).toList(),
+      _AccountsView.foodMoney =>
+        allExpenses.where((e) => e.category.isFoodMoney).toList(),
       _AccountsView.bills =>
         allExpenses.where((e) => e.category.isBill).toList(),
-      _AccountsView.grocery =>
-        allExpenses.where((e) => !e.category.isBill).toList(),
+      _AccountsView.grocery => allExpenses
+          .where((e) => !e.category.isBill && !e.category.isFoodMoney)
+          .toList(),
       _AccountsView.settlements => const <ExpenseModel>[],
     };
 
@@ -61,12 +65,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       label: s.accountsSubAll,
                     ),
                     MinimalPillItem(
-                      value: _AccountsView.bills,
-                      label: s.accountsSubBills,
+                      value: _AccountsView.foodMoney,
+                      label: s.accountsSubFoodMoney,
                     ),
                     MinimalPillItem(
                       value: _AccountsView.grocery,
                       label: s.accountsSubGrocery,
+                    ),
+                    MinimalPillItem(
+                      value: _AccountsView.bills,
+                      label: s.accountsSubBills,
                     ),
                     MinimalPillItem(
                       value: _AccountsView.settlements,
@@ -89,9 +97,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       showMinimalSheet<void>(
                         context: context,
                         builder: (_) => AddExpenseSheet(
-                          initialCategory: _view == _AccountsView.bills
-                              ? ExpenseCategory.rent
-                              : ExpenseCategory.grocery,
+                          initialCategory: switch (_view) {
+                            _AccountsView.foodMoney =>
+                              ExpenseCategory.foodMoney,
+                            _AccountsView.bills => ExpenseCategory.rent,
+                            _ => ExpenseCategory.grocery,
+                          },
                         ),
                       );
                     }
@@ -124,6 +135,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             const SizedBox(height: 16),
                           ],
                           if (_view == _AccountsView.all ||
+                              _view == _AccountsView.foodMoney ||
                               _view == _AccountsView.grocery) ...[
                             FoodFundTrackerCard(
                               flat: ctrl.flat!,
@@ -138,7 +150,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             ),
                             const SizedBox(height: 20),
                           ],
-                          // Two-column Bento Grid Catalog for Rent & Bills or Grocery & Home
+                          // Two-column Bento Grid Catalog for Rent & Bills or Bazaar & Home
                           if (_view == _AccountsView.bills ||
                               _view == _AccountsView.grocery) ...[
                             MinimalSectionHeader(
@@ -157,15 +169,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                       ExpenseCategory.maid,
                                     ]
                                   : const [
-                                      ExpenseCategory.foodMoney,
                                       ExpenseCategory.grocery,
                                       ExpenseCategory.household,
                                     ],
                               categoryTotals: summary.categoryTotals,
                               denominator: _view == _AccountsView.bills
                                   ? summary.totalRentAndBills
-                                  : (summary.totalFoodMoneyPaid +
-                                      summary.totalGroceryCost +
+                                  : (summary.totalGroceryCost +
                                       (summary.categoryTotals[
                                               ExpenseCategory.household] ??
                                           0)),
@@ -177,7 +187,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
                           MinimalSectionHeader(
                             title:
-                                '${s.expenseListHeading} · ${AppFormatters.monthYear(ctrl.selectedMonthKey, isBangla, short: true)}',
+                                '${switch (_view) { _AccountsView.foodMoney => s.foodMoneyLedgerHeading, _AccountsView.grocery => s.bazaarLedgerHeading, _ => s.expenseListHeading }} · ${AppFormatters.monthYear(ctrl.selectedMonthKey, isBangla, short: true)}',
                           ),
                           if (filteredExpenses.isNotEmpty)
                             BentoCard(
@@ -309,10 +319,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 ? () => showMinimalSheet<void>(
                                       context: context,
                                       builder: (_) => AddExpenseSheet(
-                                        initialCategory:
-                                            _view == _AccountsView.bills
-                                                ? ExpenseCategory.rent
-                                                : ExpenseCategory.grocery,
+                                        initialCategory: switch (_view) {
+                                          _AccountsView.foodMoney =>
+                                            ExpenseCategory.foodMoney,
+                                          _AccountsView.bills =>
+                                            ExpenseCategory.rent,
+                                          _ => ExpenseCategory.grocery,
+                                        },
                                       ),
                                     )
                                 : null,

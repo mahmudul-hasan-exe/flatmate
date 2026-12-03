@@ -6,6 +6,7 @@ class MemberMonthlySummary {
   final double mealCost;
   final double billShare;
   final double totalPayable;
+  final double foodMoneyPaid;
   final double groceryPaid;
   final double paidExpenses;
   final double settlementsSent;
@@ -18,6 +19,7 @@ class MemberMonthlySummary {
     required this.mealCost,
     required this.billShare,
     required this.totalPayable,
+    this.foodMoneyPaid = 0.0,
     this.groceryPaid = 0.0,
     required this.paidExpenses,
     required this.settlementsSent,
@@ -202,6 +204,7 @@ class MonthlySummary {
           mealCost: mCost,
           billShare: bShare,
           totalPayable: payable,
+          foodMoneyPaid: foodMoneyByMember[member.uid] ?? 0.0,
           groceryPaid: groceryPaidByMember[member.uid] ?? 0.0,
           paidExpenses: paidExp,
           settlementsSent: sent,

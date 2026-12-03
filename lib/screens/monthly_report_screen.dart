@@ -112,59 +112,72 @@ class MonthlyReportScreen extends StatelessWidget {
           ),
           const SizedBox(height: 22),
         ],
-        // Category Breakdown
-        if (summary.categoryTotals.isNotEmpty) ...[
-          MinimalSectionHeader(title: s.reportCategoryHeading),
-          BentoCard(
-            child: Column(
+        // Category Breakdown (actual expenses only; Food Money deposits stay separate)
+        Builder(
+          builder: (context) {
+            final expenseCategoryEntries = summary.categoryTotals.entries
+                .where((e) => !e.key.isFoodMoney)
+                .toList();
+            if (expenseCategoryEntries.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = 0;
-                    i < summary.categoryTotals.entries.length;
-                    i++) ...[
-                  if (i > 0) const SizedBox(height: 14),
-                  Builder(
-                    builder: (context) {
-                      final entry =
-                          summary.categoryTotals.entries.elementAt(i);
-                      final categoryDenom =
-                          summary.totalMonthlySpend + summary.totalFoodMoneyPaid;
-                      final ratio = categoryDenom > 0
-                          ? entry.value / categoryDenom
-                          : 0.0;
-                      return Column(
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                entry.key.icon,
-                                size: 18,
-                                color: palette.primaryText,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  entry.key.label(s),
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                MinimalSectionHeader(title: s.reportCategoryHeading),
+                BentoCard(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < expenseCategoryEntries.length; i++) ...[
+                        if (i > 0) const SizedBox(height: 14),
+                        Builder(
+                          builder: (context) {
+                            final entry = expenseCategoryEntries[i];
+                            final ratio = summary.totalMonthlySpend > 0
+                                ? entry.value / summary.totalMonthlySpend
+                                : 0.0;
+                            return Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      entry.key.icon,
+                                      size: 18,
+                                      color: palette.primaryText,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        entry.key.label(s),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium,
+                                      ),
+                                    ),
+                                    Text(
+                                      AppFormatters.currency(
+                                        entry.value,
+                                        isBangla,
+                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall,
+                                    ),
+                                  ],
                                 ),
-                              ),
-                              Text(
-                                AppFormatters.currency(entry.value, isBangla),
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          ThinProgressBar(progress: ratio),
-                        ],
-                      );
-                    },
+                                const SizedBox(height: 8),
+                                ThinProgressBar(progress: ratio),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
+                const SizedBox(height: 22),
               ],
-            ),
-          ),
-          const SizedBox(height: 22),
-        ],
+            );
+          },
+        ),
         // Member Financial Audit
         MinimalSectionHeader(title: s.reportMemberAuditHeading),
         for (var i = 0; i < summary.memberSummaries.length; i++) ...[

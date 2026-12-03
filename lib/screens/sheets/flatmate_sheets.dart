@@ -181,7 +181,11 @@ class _AddExpenseSheetState extends State<AddExpenseSheet> {
               ],
             ),
             const SizedBox(height: 18),
-            MinimalSectionHeader(title: s.amountBdtLabel),
+            MinimalSectionHeader(
+              title: _category.isMealPool
+                  ? s.bazaarAmountLabel
+                  : s.amountBdtLabel,
+            ),
             TextFormField(
               controller: _amountCtrl,
               keyboardType:
@@ -658,6 +662,11 @@ class MemberDetailSheet extends StatelessWidget {
           Divider(height: 20, color: palette.border),
           _DetailKeyValueRow(
             label: s.foodPaidByMemberLabel,
+            value: AppFormatters.currency(summary.foodMoneyPaid, isBangla),
+          ),
+          Divider(height: 20, color: palette.border),
+          _DetailKeyValueRow(
+            label: s.catGrocery,
             value: AppFormatters.currency(summary.groceryPaid, isBangla),
           ),
           Divider(height: 20, color: palette.border),

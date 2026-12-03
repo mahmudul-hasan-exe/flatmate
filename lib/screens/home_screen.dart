@@ -661,7 +661,7 @@ class _OverviewBody extends StatelessWidget {
               ),
             ),
           ),
-          if (expenses.isEmpty)
+          if (expenses.where((e) => !e.category.isFoodMoney).isEmpty)
             MinimalEmptyState(
               icon: IconlyLight.wallet,
               title: s.emptyExpensesTitle,
@@ -675,20 +675,28 @@ class _OverviewBody extends StatelessWidget {
                   : null,
             )
           else
-            BentoCard(
-              padding: EdgeInsets.zero,
-              child: Column(
-                children: [
-                  for (var i = 0; i < expenses.take(5).length; i++) ...[
-                    if (i > 0) const IndentedHairlineDivider(indent: 62),
-                    _ExpenseListRow(
-                      expense: expenses[i],
-                      isFirst: i == 0,
-                      isLast: i == expenses.take(5).length - 1,
-                    ),
-                  ],
-                ],
-              ),
+            Builder(
+              builder: (context) {
+                final recentExpenses = expenses
+                    .where((e) => !e.category.isFoodMoney)
+                    .take(5)
+                    .toList();
+                return BentoCard(
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < recentExpenses.length; i++) ...[
+                        if (i > 0) const IndentedHairlineDivider(indent: 62),
+                        _ExpenseListRow(
+                          expense: recentExpenses[i],
+                          isFirst: i == 0,
+                          isLast: i == recentExpenses.length - 1,
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
         ],
       ),

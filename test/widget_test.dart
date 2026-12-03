@@ -474,6 +474,10 @@ void main() {
       expect(summary.totalRentAndBills, 0);
       expect(summary.foodMoneyPaidByMember['u1'], 3000);
       expect(summary.foodMoneyPaidByMember['u2'], 3000);
+      expect(summary.forMember('u1')!.foodMoneyPaid, 3000);
+      expect(summary.forMember('u1')!.groceryPaid, 2200);
+      expect(summary.forMember('u2')!.foodMoneyPaid, 3000);
+      expect(summary.forMember('u2')!.groceryPaid, 0);
       expect(summary.forMember('u1')!.netBalance, 0);
       expect(summary.forMember('u2')!.netBalance, 0);
     });

@@ -197,9 +197,16 @@ class AppStrings {
 
   // Accounts Screen
   String get accountsSubAll => _t('সব খরচ', 'All Expenses');
+  String get accountsSubFoodMoney => _t('খাবারের টাকা', 'Food Money');
   String get accountsSubBills => _t('ভাড়া ও ইউটিলিটি', 'Rent & Bills');
-  String get accountsSubGrocery => _t('বাজার ও গৃহস্থালি', 'Grocery & Home');
+  String get accountsSubGrocery => _t('কাঁচাবাজার ও গৃহস্থালি', 'Bazaar & Home');
   String get accountsSubSettle => _t('পরিশোধ ও বকেয়া', 'Settlements');
+  String get foodMoneyLedgerHeading =>
+      _t('খাবারের টাকা পরিশোধের তালিকা', 'Food Money Entries');
+  String get bazaarLedgerHeading =>
+      _t('কাঁচাবাজার ও গৃহস্থালি তালিকা', 'Bazaar & Home Expenses');
+  String get bazaarAmountLabel =>
+      _t('কত টাকার বাজার (৳)', 'Bazaar Amount (BDT)');
   String get billCatalogHeading =>
       _t('ভাড়া ও ইউটিলিটি খাতসমূহ', 'Rent & Utility Categories');
   String get expenseListHeading => _t('খরচের তালিকা', 'Expense Ledger');
