@@ -61,6 +61,26 @@ class SuggestedTransfer {
   });
 }
 
+class BazaarReimbursementItem {
+  final FlatMember buyer;
+  final FlatMember manager;
+  final double bazaarSpent;
+  final double reimbursedAmount;
+  final double pendingAmount;
+  final List<ExpenseModel> bazaarExpenses;
+
+  const BazaarReimbursementItem({
+    required this.buyer,
+    required this.manager,
+    required this.bazaarSpent,
+    required this.reimbursedAmount,
+    required this.pendingAmount,
+    this.bazaarExpenses = const [],
+  });
+
+  bool get isSettled => pendingAmount <= 0.5;
+}
+
 /// Complete monthly flat financial summary:
 /// - Total grocery cost
 /// - Total monthly meals
@@ -80,6 +100,7 @@ class MonthlySummary {
   final Map<String, double> foodMoneyPaidByMember;
   final List<MemberMonthlySummary> memberSummaries;
   final List<SuggestedTransfer> suggestedTransfers;
+  final List<BazaarReimbursementItem> bazaarReimbursements;
 
   const MonthlySummary({
     required this.monthKey,
@@ -92,10 +113,15 @@ class MonthlySummary {
     this.foodMoneyPaidByMember = const {},
     required this.memberSummaries,
     required this.suggestedTransfers,
+    this.bazaarReimbursements = const [],
   });
 
   double get totalMonthlySpend => totalGroceryCost + totalRentAndBills;
   double get remainingFoodFund => totalFoodMoneyPaid - totalGroceryCost;
+  double get totalPendingBazaarReimbursement => bazaarReimbursements.fold<double>(
+        0.0,
+        (sum, item) => sum + item.pendingAmount,
+      );
 
   MemberMonthlySummary? forMember(String uid) {
     for (final m in memberSummaries) {
@@ -271,6 +297,58 @@ class MonthlySummary {
 
     final transfers = _computeSuggestedTransfers(summaries);
 
+    final reimbursements = <BazaarReimbursementItem>[];
+    if (managerUid != null) {
+      FlatMember? managerMember;
+      for (final m in members) {
+        if (m.uid == managerUid) {
+          managerMember = m;
+          break;
+        }
+      }
+      if (managerMember != null) {
+        for (final m in members) {
+          if (m.uid == managerMember.uid) continue;
+          final spent = groceryPaidByMember[m.uid] ?? 0.0;
+          if (spent <= 0.5) continue;
+          var reimbursed = 0.0;
+          for (final s in settlements) {
+            if (s.monthKey != monthKey) continue;
+            if (s.fromUid == managerMember.uid && s.toUid == m.uid) {
+              reimbursed += s.amount;
+            }
+          }
+          final rawPending = spent - reimbursed;
+          final pending =
+              rawPending > 0.5 ? ((rawPending * 10).round() / 10) : 0.0;
+          final buyerBazaarExpenses = expenses
+              .where(
+                (e) =>
+                    e.monthKey == monthKey &&
+                    e.category.isMealPool &&
+                    e.paidByUid == m.uid,
+              )
+              .toList();
+          reimbursements.add(
+            BazaarReimbursementItem(
+              buyer: m,
+              manager: managerMember,
+              bazaarSpent: spent,
+              reimbursedAmount: reimbursed,
+              pendingAmount: pending,
+              bazaarExpenses: buyerBazaarExpenses,
+            ),
+          );
+        }
+        reimbursements.sort((a, b) {
+          if (a.isSettled != b.isSettled) {
+            return a.isSettled ? 1 : -1;
+          }
+          return b.pendingAmount.compareTo(a.pendingAmount);
+        });
+      }
+    }
+
     return MonthlySummary(
       monthKey: monthKey,
       totalFoodMoneyPaid: totalFoodMoney,
@@ -282,6 +360,7 @@ class MonthlySummary {
       foodMoneyPaidByMember: foodMoneyByMember,
       memberSummaries: summaries,
       suggestedTransfers: transfers,
+      bazaarReimbursements: reimbursements,
     );
   }
 

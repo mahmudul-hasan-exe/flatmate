@@ -629,6 +629,262 @@ class _AddSettlementSheetState extends State<AddSettlementSheet> {
 }
 
 // =============================================================================
+// 3B. Out-of-Pocket Bazaar & Manager Reimbursement Sheet
+// =============================================================================
+
+class BazaarReimbursementSheet extends StatefulWidget {
+  const BazaarReimbursementSheet({super.key});
+
+  @override
+  State<BazaarReimbursementSheet> createState() =>
+      _BazaarReimbursementSheetState();
+}
+
+class _BazaarReimbursementSheetState extends State<BazaarReimbursementSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _titleCtrl = TextEditingController();
+  final _amountCtrl = TextEditingController();
+  final _noteCtrl = TextEditingController();
+
+  String? _buyerUid;
+  bool _reimburseNow = true;
+  PaymentMethod _method = PaymentMethod.cash;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctrl = context.read<FlatMateController>();
+      final members = ctrl.flat?.members ?? const [];
+      if (ctrl.isManager) {
+        FlatMember? nonManager;
+        for (final m in members) {
+          if (!m.isManager) {
+            nonManager = m;
+            break;
+          }
+        }
+        setState(() {
+          _buyerUid = (nonManager ?? (members.isNotEmpty ? members.first : null))?.uid;
+        });
+      } else {
+        setState(() {
+          _buyerUid = ctrl.user?.uid;
+          _reimburseNow = false;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _amountCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(FlatMateController ctrl, AppStrings s) async {
+    if (!_formKey.currentState!.validate()) return;
+    final amount = AppFormatters.parseAmount(_amountCtrl.text);
+    if (amount == null || amount <= 0) return;
+
+    final flat = ctrl.flat;
+    if (flat == null) return;
+    final targetUid = ctrl.isManager ? _buyerUid : ctrl.user?.uid;
+    final buyer = targetUid != null ? flat.memberById(targetUid) : null;
+    if (buyer == null) return;
+
+    setState(() => _saving = true);
+    try {
+      await ctrl.addOutOfPocketBazaar(
+        buyer: buyer,
+        title: _titleCtrl.text,
+        amount: amount,
+        note: _noteCtrl.text,
+        date: RealTimeClock.now(),
+        reimburseNow: ctrl.isManager && _reimburseNow,
+        method: _method,
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(s.errOperationFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SettingsController>().strings;
+    final ctrl = context.watch<FlatMateController>();
+    final palette = context.palette;
+    final isBangla = s.isBangla;
+    final members = ctrl.flat?.members ?? const [];
+    final nonManagers = members.where((m) => !m.isManager).toList();
+    final isManager = ctrl.isManager;
+    final availableFund = ctrl.monthlySummary.remainingFoodFund;
+
+    return MinimalSheetContainer(
+      title: isManager
+          ? s.bazaarReimbursementSheetManagerTitle
+          : s.bazaarReimbursementSheetMemberTitle,
+      child: (isManager && nonManagers.isEmpty)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.errNoOtherMemberForBazaar,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                PrimaryInkButton(
+                  label: s.closeAction,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            )
+          : Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        s.bazaarFundAvailableLabel,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        AppFormatters.currency(availableFund, isBangla),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                  Divider(height: 24, color: palette.border),
+                  if (isManager) ...[
+                    MinimalSectionHeader(title: s.whoShoppedOutOfPocketLabel),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final m in nonManagers)
+                          MinimalPill(
+                            label: m.name,
+                            selected: _buyerUid == m.uid,
+                            onTap: () => setState(() => _buyerUid = m.uid),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  MinimalSectionHeader(title: s.whatWasBoughtLabel),
+                  TextFormField(
+                    controller: _titleCtrl,
+                    decoration: InputDecoration(hintText: s.whatWasBoughtHint),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? s.errRequiredTitle : null,
+                  ),
+                  const SizedBox(height: 16),
+                  MinimalSectionHeader(title: s.amountBdtLabel),
+                  TextFormField(
+                    controller: _amountCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: Theme.of(context).textTheme.titleLarge,
+                    decoration: InputDecoration(
+                      hintText: s.amountBdtHint,
+                      prefixIcon: Padding(
+                        padding: const EdgeInsets.only(left: 14, right: 8),
+                        child: Text(
+                          isBangla ? '৳' : 'BDT',
+                          style:
+                              Theme.of(context).textTheme.titleMedium?.copyWith(
+                                    color: palette.secondaryText,
+                                  ),
+                        ),
+                      ),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 0,
+                        minHeight: 0,
+                      ),
+                    ),
+                    validator: (val) {
+                      final parsed = AppFormatters.parseAmount(val ?? '');
+                      if (parsed == null || parsed <= 0) {
+                        return s.errInvalidAmount;
+                      }
+                      return null;
+                    },
+                  ),
+                  if (isManager) ...[
+                    const SizedBox(height: 16),
+                    MinimalSectionHeader(title: s.reimbursementHandlingLabel),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        MinimalPill(
+                          label: s.reimburseImmediatelyOption,
+                          selected: _reimburseNow,
+                          onTap: () => setState(() => _reimburseNow = true),
+                        ),
+                        MinimalPill(
+                          label: s.keepPendingForLaterOption,
+                          selected: !_reimburseNow,
+                          onTap: () => setState(() => _reimburseNow = false),
+                        ),
+                      ],
+                    ),
+                    if (_reimburseNow) ...[
+                      const SizedBox(height: 16),
+                      MinimalSectionHeader(title: s.paymentMethodLabel),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final method in PaymentMethod.values)
+                            MinimalPill(
+                              label: method.label(s),
+                              selected: _method == method,
+                              onTap: () => setState(() => _method = method),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 16),
+                  MinimalSectionHeader(title: s.noteOptionalLabel),
+                  TextFormField(
+                    controller: _noteCtrl,
+                    decoration: InputDecoration(hintText: s.noteOptionalHint),
+                  ),
+                  const SizedBox(height: 22),
+                  PrimaryInkButton(
+                    label: !isManager
+                        ? s.submitOwnBazaarClaimBtn
+                        : (_reimburseNow
+                              ? s.saveAndPayNowBtn
+                              : s.savePendingBazaarBtn),
+                    icon: IconlyLight.bag,
+                    isLoading: _saving,
+                    onPressed: () => _submit(ctrl, s),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
+
+// =============================================================================
 // 4. Individual Member Financial Breakdown Bottom Sheet
 // =============================================================================
 

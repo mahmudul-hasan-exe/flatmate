@@ -981,6 +981,95 @@ void main() {
       expect(settled.suggestedTransfers, isEmpty);
       expect(settled.forMember('u1')!.netBalance, 0);
       expect(settled.forMember('u2')!.netBalance, 0);
+      expect(settled.bazaarReimbursements.length, 1);
+      expect(settled.bazaarReimbursements.first.isSettled, isTrue);
+      expect(settled.bazaarReimbursements.first.pendingAmount, 0);
+      expect(settled.bazaarReimbursements.first.reimbursedAmount, 1200);
+    });
+
+    test('Tracks partial and full out-of-pocket bazaar reimbursements from food fund',
+        () {
+      final now = DateTime(2026, 12, 4);
+      final members = [
+        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
+        FlatMember(uid: 'u3', name: 'Sakib', joinedAt: now),
+      ];
+
+      final expenses = [
+        ExpenseModel(
+          id: 'fm1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'খাবারের টাকা পরিশোধ',
+          category: ExpenseCategory.foodMoney,
+          amount: 9000,
+          paidByUid: 'u1',
+          paidByName: 'Tanvir',
+          splitAmongUids: const ['u1', 'u2', 'u3'],
+          date: now,
+          createdAt: now,
+        ),
+        ExpenseModel(
+          id: 'bz_mgr',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'চাল ও তেল',
+          category: ExpenseCategory.grocery,
+          amount: 2000,
+          paidByUid: 'u1',
+          paidByName: 'Tanvir',
+          splitAmongUids: const ['u1', 'u2', 'u3'],
+          date: now,
+          createdAt: now,
+        ),
+        ExpenseModel(
+          id: 'bz_rafi',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'মাছ ও সবজি বাজার',
+          category: ExpenseCategory.grocery,
+          amount: 850,
+          paidByUid: 'u2',
+          paidByName: 'Rafi',
+          splitAmongUids: const ['u1', 'u2', 'u3'],
+          date: now,
+          createdAt: now,
+        ),
+      ];
+
+      final partial = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: expenses,
+        meals: const [],
+        settlements: [
+          SettlementModel(
+            id: 's_part',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            fromUid: 'u1',
+            fromName: 'Tanvir',
+            toUid: 'u2',
+            toName: 'Rafi',
+            amount: 350,
+            method: PaymentMethod.cash,
+            date: now,
+            createdAt: now,
+          ),
+        ],
+      );
+
+      expect(partial.totalFoodMoneyPaid, 9000);
+      expect(partial.totalGroceryCost, 2850);
+      expect(partial.remainingFoodFund, 6150);
+      expect(partial.bazaarReimbursements.length, 1);
+      expect(partial.bazaarReimbursements.first.buyer.uid, 'u2');
+      expect(partial.bazaarReimbursements.first.bazaarSpent, 850);
+      expect(partial.bazaarReimbursements.first.reimbursedAmount, 350);
+      expect(partial.bazaarReimbursements.first.pendingAmount, 500);
+      expect(partial.bazaarReimbursements.first.isSettled, isFalse);
+      expect(partial.totalPendingBazaarReimbursement, 500);
     });
 
     test('Notification switches turn alerts OFF and back ON accurately',

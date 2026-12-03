@@ -170,7 +170,7 @@ class FlatMateController extends ChangeNotifier {
       monthKey: _selectedMonthKey,
       members: _flat?.members ?? const [],
       expenses: _allExpenses,
-      meals: _allMeals,
+      meals: const [],
       settlements: _allSettlements,
     );
   }
@@ -1094,6 +1094,76 @@ class FlatMateController extends ChangeNotifier {
       expense: exp,
       createNotification: true,
     );
+  }
+
+  Future<void> addOutOfPocketBazaar({
+    required FlatMember buyer,
+    required String title,
+    required double amount,
+    required String note,
+    required DateTime date,
+    bool reimburseNow = false,
+    PaymentMethod method = PaymentMethod.cash,
+  }) async {
+    if (_flat == null || _user == null) return;
+    if (!isManager && buyer.uid != _user!.uid) return;
+
+    final monthKey =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}';
+    final now = RealTimeClock.now();
+    final exp = ExpenseModel(
+      id: '',
+      flatId: _flat!.id,
+      monthKey: monthKey,
+      title: title.trim(),
+      category: ExpenseCategory.grocery,
+      amount: amount,
+      paidByUid: buyer.uid,
+      paidByName: buyer.name,
+      splitAmongUids: _flat!.memberIds,
+      note: note.trim(),
+      date: date,
+      createdAt: now,
+    );
+    await _repo.addExpense(
+      flatId: _flat!.id,
+      expense: exp,
+      createNotification: true,
+    );
+
+    if (reimburseNow && isManager) {
+      FlatMember? managerMember;
+      for (final m in _flat!.members) {
+        if (m.isManager) {
+          managerMember = m;
+          break;
+        }
+      }
+      managerMember ??= _flat!.memberById(_user!.uid);
+      if (managerMember != null && managerMember.uid != buyer.uid) {
+        final s = SettlementModel(
+          id: '',
+          flatId: _flat!.id,
+          monthKey: monthKey,
+          fromUid: managerMember.uid,
+          fromName: managerMember.name,
+          toUid: buyer.uid,
+          toName: buyer.name,
+          amount: amount,
+          method: method,
+          note: note.trim().isNotEmpty
+              ? note.trim()
+              : _settings.strings.bazaarReimbursementDefaultNote,
+          date: date,
+          createdAt: now,
+        );
+        await _repo.addSettlement(
+          flatId: _flat!.id,
+          settlement: s,
+          createNotification: true,
+        );
+      }
+    }
   }
 
   Future<void> deleteExpense(String expenseId) async {

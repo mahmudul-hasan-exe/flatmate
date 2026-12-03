@@ -358,6 +358,57 @@ class AppStrings {
       );
   String get bazaarReimbursementDefaultNote =>
       _t('নিজের টাকায় করা বাজারের টাকা ফেরত', 'Bazaar reimbursement');
+  String get bazaarReimbursementSectionTitle =>
+      _t('নিজের টাকায় বাজার ও টাকা ফেরত', 'Out-of-Pocket Bazaar Reimbursement');
+  String get bazaarFundCollectedLabel =>
+      _t('ম্যানেজারের ফান্ডে জমা', 'Collected Fund');
+  String get bazaarFundSpentLabel =>
+      _t('মোট বাজার খরচ', 'Total Bazaar');
+  String get bazaarFundAvailableLabel =>
+      _t('ফান্ডে অবশিষ্ট', 'Fund Available');
+  String get bazaarOutOfPocketEmptyNote => _t(
+        'ম্যানেজার ছাড়া অন্য কেউ নিজের টাকায় বাজার করে আনলে এখানে যোগ করুন — ম্যানেজার জমা ফান্ড থেকে সেই টাকা পরিশোধ করে ম্যানেজ করতে পারবেন।',
+        'When a non-manager member shops using personal money, log it here so the manager can reimburse them from the food fund.',
+      );
+  String bazaarPendingBadge(String amount) =>
+      isBangla ? 'পাবেন $amount' : 'Due $amount';
+  String get bazaarSettledBadge => _t('পরিশোধিত', 'Settled');
+  String bazaarSpentAndPaidSummary(String spent, String paid) => isBangla
+      ? 'নিজের টাকায় বাজার: $spent · ফেরত পেয়েছেন: $paid'
+      : 'Bazaar: $spent · Reimbursed: $paid';
+  String get payReimbursementNowAction => _t('পরিশোধ করুন', 'Pay Now');
+  String get memberAddOwnBazaarBtn =>
+      _t('নিজের টাকায় বাজার যুক্ত করুন', 'Log My Out-of-Pocket Bazaar');
+  String get managerManageBazaarReimbursementBtn => _t(
+        'অন্য সদস্যের বাজার ও পরিশোধ যুক্ত করুন',
+        'Record Member Bazaar & Reimbursement',
+      );
+  String get bazaarReimbursementSheetMemberTitle =>
+      _t('নিজের টাকায় বাজারের হিসাব দিন', 'Log Out-of-Pocket Bazaar');
+  String get bazaarReimbursementSheetManagerTitle =>
+      _t('অন্য সদস্যের বাজার ও টাকা ফেরত', 'Member Bazaar & Reimbursement');
+  String get whoShoppedOutOfPocketLabel =>
+      _t('কে নিজের টাকায় বাজার করেছেন?', 'Who Shopped Out of Pocket?');
+  String get whatWasBoughtLabel =>
+      _t('কী বাজার করেছেন?', 'Bazaar Description');
+  String get whatWasBoughtHint =>
+      _t('যেমন: মাছ, ডিম ও সবজি বাজার', 'e.g. Fish, eggs & vegetables');
+  String get reimbursementHandlingLabel =>
+      _t('কীভাবে ম্যানেজ করবেন?', 'How to Handle Reimbursement?');
+  String get reimburseImmediatelyOption =>
+      _t('এখনই টাকা পরিশোধ করুন', 'Pay Back Immediately');
+  String get keepPendingForLaterOption =>
+      _t('বকেয়া হিসেবে রাখুন (পরে দেবেন)', 'Keep as Due (Pay Later)');
+  String get submitOwnBazaarClaimBtn =>
+      _t('হিসাব জমা দিন (টাকা ফেরত চান)', 'Submit Bazaar for Reimbursement');
+  String get saveAndPayNowBtn =>
+      _t('বাজার ও পরিশোধ সংরক্ষণ করুন', 'Save Bazaar & Reimburse Now');
+  String get savePendingBazaarBtn =>
+      _t('বকেয়া বাজার সংরক্ষণ করুন', 'Save Pending Bazaar');
+  String get errNoOtherMemberForBazaar => _t(
+        'অন্য সদস্যের বাজার যোগ করতে ফ্ল্যাটে কমপক্ষে ২ জন সদস্য থাকতে হবে',
+        'At least 2 flat members are required to record member bazaar reimbursement',
+      );
   String get errNeedTwoMembersSettlement => _t(
         'পরিশোধ হিসাবের জন্য কমপক্ষে ২ জন সদস্য থাকতে হবে',
         'At least 2 flat members are required for settlements',

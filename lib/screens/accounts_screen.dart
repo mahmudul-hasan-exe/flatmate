@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../controllers/flatmate_controller.dart';
 import '../controllers/settings_controller.dart';
+import '../core/l10n/app_strings.dart';
 import '../core/l10n/formatters.dart';
 import '../core/theme/app_colors.dart';
 import '../core/widgets/minimal_bottom_sheet.dart';
@@ -553,6 +554,24 @@ class _SettlementsWorkspace extends StatelessWidget {
           ),
           sliver: SliverList.list(
             children: [
+              MinimalSectionHeader(title: s.bazaarReimbursementSectionTitle),
+              _BazaarReimbursementCard(
+                ctrl: ctrl,
+                summary: summary,
+                s: s,
+              ),
+              const SizedBox(height: 12),
+              PrimaryInkButton(
+                label: ctrl.isManager
+                    ? s.managerManageBazaarReimbursementBtn
+                    : s.memberAddOwnBazaarBtn,
+                icon: IconlyLight.bag,
+                onPressed: () => showMinimalSheet<void>(
+                  context: context,
+                  builder: (_) => const BazaarReimbursementSheet(),
+                ),
+              ),
+              const SizedBox(height: 24),
               MinimalSectionHeader(title: s.suggestedTransfersHeading),
               if (summary.suggestedTransfers.isEmpty)
                 BentoCard(
@@ -653,8 +672,8 @@ class _SettlementsWorkspace extends StatelessWidget {
                   ),
                 ),
               if (ctrl.isManager) ...[
-                const SizedBox(height: 16),
-                PrimaryInkButton(
+                const SizedBox(height: 12),
+                SecondaryHairlineButton(
                   label: s.recordPaymentBtn,
                   icon: IconlyLight.swap,
                   onPressed: () => showMinimalSheet<void>(
@@ -759,6 +778,207 @@ class _SettlementsWorkspace extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    );
+  }
+}
+
+class _BazaarReimbursementCard extends StatelessWidget {
+  final FlatMateController ctrl;
+  final MonthlySummary summary;
+  final AppStrings s;
+
+  const _BazaarReimbursementCard({
+    required this.ctrl,
+    required this.summary,
+    required this.s,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final isBangla = s.isBangla;
+    final items = summary.bazaarReimbursements;
+
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _BazaarFundMetric(
+                    label: s.bazaarFundCollectedLabel,
+                    value: AppFormatters.currency(
+                      summary.totalFoodMoneyPaid,
+                      isBangla,
+                    ),
+                  ),
+                ),
+                VerticalDivider(width: 16, color: palette.border),
+                Expanded(
+                  child: _BazaarFundMetric(
+                    label: s.bazaarFundSpentLabel,
+                    value: AppFormatters.currency(
+                      summary.totalGroceryCost,
+                      isBangla,
+                    ),
+                  ),
+                ),
+                VerticalDivider(width: 16, color: palette.border),
+                Expanded(
+                  child: _BazaarFundMetric(
+                    label: s.bazaarFundAvailableLabel,
+                    value: AppFormatters.currency(
+                      summary.remainingFoodFund,
+                      isBangla,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Divider(height: 1, color: palette.border),
+          const SizedBox(height: 14),
+          if (items.isEmpty)
+            Text(
+              s.bazaarOutOfPocketEmptyNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            )
+          else
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) ...[
+                const SizedBox(height: 12),
+                Divider(height: 1, color: palette.border),
+                const SizedBox(height: 12),
+              ],
+              Builder(
+                builder: (context) {
+                  final item = items[i];
+                  final titles = item.bazaarExpenses
+                      .map((e) => e.title.trim())
+                      .where((t) => t.isNotEmpty)
+                      .toList();
+                  final summaryTitles = titles.length <= 2
+                      ? titles.join(', ')
+                      : '${titles.take(2).join(', ')} +${AppFormatters.digits('${titles.length - 2}', isBangla)}';
+
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      MonochromeAvatar(
+                        name: item.buyer.name,
+                        size: 36,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              item.buyer.name,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            if (summaryTitles.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                summaryTitles,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                            const SizedBox(height: 3),
+                            Text(
+                              s.bazaarSpentAndPaidSummary(
+                                AppFormatters.currency(
+                                  item.bazaarSpent,
+                                  isBangla,
+                                ),
+                                AppFormatters.currency(
+                                  item.reimbursedAmount,
+                                  isBangla,
+                                ),
+                              ),
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            item.isSettled
+                                ? s.bazaarSettledBadge
+                                : s.bazaarPendingBadge(
+                                    AppFormatters.currency(
+                                      item.pendingAmount,
+                                      isBangla,
+                                    ),
+                                  ),
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          if (!item.isSettled && ctrl.isManager) ...[
+                            const SizedBox(height: 6),
+                            MinimalPill(
+                              label: s.payReimbursementNowAction,
+                              selected: true,
+                              onTap: () => showMinimalSheet<void>(
+                                context: context,
+                                builder: (_) => AddSettlementSheet(
+                                  suggested: SuggestedTransfer(
+                                    from: item.manager,
+                                    to: item.buyer,
+                                    amount: item.pendingAmount,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ],
+        ],
+      ),
+    );
+  }
+}
+
+class _BazaarFundMetric extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _BazaarFundMetric({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.labelSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
       ],
     );
   }
