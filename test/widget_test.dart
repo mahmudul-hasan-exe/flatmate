@@ -1,4 +1,6 @@
+import 'package:flatmate/controllers/flatmate_controller.dart';
 import 'package:flatmate/controllers/settings_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flatmate/core/l10n/app_strings.dart';
 import 'package:flatmate/core/l10n/formatters.dart';
 import 'package:flatmate/core/theme/app_colors.dart';
@@ -984,6 +986,111 @@ void main() {
       expect(settled.suggestedTransfers, isEmpty);
       expect(settled.forMember('u1')!.netBalance, 0);
       expect(settled.forMember('u2')!.netBalance, 0);
+    });
+
+    test('Notification switches turn alerts OFF and back ON accurately',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = SettingsController();
+      await settings.load();
+
+      final now = DateTime(2026, 12, 3, 22, 0);
+      final expenseNotif = FlatNotificationModel(
+        id: 'exp_1',
+        flatId: 'f1',
+        type: NotificationType.expense,
+        actorUid: 'u1',
+        actorName: 'Tanvir',
+        categoryKey: ExpenseCategory.electricity.name,
+        amount: 1500,
+        readByUids: const ['u1'],
+        createdAt: now,
+      );
+      final settlementNotif = FlatNotificationModel(
+        id: 'set_1',
+        flatId: 'f1',
+        type: NotificationType.settlement,
+        actorUid: 'u1',
+        actorName: 'Tanvir',
+        targetName: 'Rafi',
+        amount: 1200,
+        readByUids: const ['u1'],
+        createdAt: now,
+      );
+      final memberNotif = FlatNotificationModel(
+        id: 'mem_1',
+        flatId: 'f1',
+        type: NotificationType.member,
+        actorUid: 'u2',
+        actorName: 'Rafi',
+        readByUids: const ['u2'],
+        createdAt: now,
+      );
+
+      // Default: all switches are ON
+      expect(settings.expenseAlerts, isTrue);
+      expect(settings.settlementAlerts, isTrue);
+      expect(settings.monthlyReportAlerts, isTrue);
+      expect(
+        FlatMateController.isNotificationEnabled(expenseNotif, settings),
+        isTrue,
+      );
+      expect(
+        FlatMateController.isNotificationEnabled(settlementNotif, settings),
+        isTrue,
+      );
+
+      // Turn OFF expense notifications -> blocks expense, keeps settlement & member
+      await settings.setExpenseAlerts(false);
+      expect(settings.expenseAlerts, isFalse);
+      expect(
+        FlatMateController.isNotificationEnabled(expenseNotif, settings),
+        isFalse,
+      );
+      expect(
+        FlatMateController.isNotificationEnabled(settlementNotif, settings),
+        isTrue,
+      );
+      expect(
+        FlatMateController.isNotificationEnabled(memberNotif, settings),
+        isTrue,
+      );
+
+      // Turn OFF settlement & monthly report notifications
+      await settings.setSettlementAlerts(false);
+      await settings.setMonthlyReportAlerts(false);
+      expect(
+        FlatMateController.isNotificationEnabled(settlementNotif, settings),
+        isFalse,
+      );
+      expect(settings.monthlyReportAlerts, isFalse);
+
+      // Reload from SharedPreferences to verify persistence of OFF states
+      final reloadedOff = SettingsController();
+      await reloadedOff.load();
+      expect(reloadedOff.expenseAlerts, isFalse);
+      expect(reloadedOff.settlementAlerts, isFalse);
+      expect(reloadedOff.monthlyReportAlerts, isFalse);
+
+      // Turn switches back ON -> notifications resume immediately and persist
+      await settings.setExpenseAlerts(true);
+      await settings.setSettlementAlerts(true);
+      await settings.setMonthlyReportAlerts(true);
+      expect(
+        FlatMateController.isNotificationEnabled(expenseNotif, settings),
+        isTrue,
+      );
+      expect(
+        FlatMateController.isNotificationEnabled(settlementNotif, settings),
+        isTrue,
+      );
+      expect(settings.monthlyReportAlerts, isTrue);
+
+      final reloadedOn = SettingsController();
+      await reloadedOn.load();
+      expect(reloadedOn.expenseAlerts, isTrue);
+      expect(reloadedOn.settlementAlerts, isTrue);
+      expect(reloadedOn.monthlyReportAlerts, isTrue);
     });
   });
 }

@@ -90,21 +90,6 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: palette.primaryText,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  IconlyBold.home,
-                  size: 22,
-                  color: palette.onPrimaryInk,
-                ),
-              ),
-              const SizedBox(height: 18),
               Text(
                 s.appName,
                 style: Theme.of(context).textTheme.displaySmall,

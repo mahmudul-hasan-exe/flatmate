@@ -465,6 +465,10 @@ class AppStrings {
       _t('বকেয়া পরিশোধের নোটিফিকেশন', 'Payment & settlement alerts');
   String get prefMonthlyReport =>
       _t('মাসিক রিপোর্ট সারাংশ', 'Monthly report summaries');
+  String monthlyReportNotifBody(String monthLabel, String totalFormatted) =>
+      isBangla
+          ? '$monthLabel মাসের মোট ফ্ল্যাট খরচ $totalFormatted — পূর্ণাঙ্গ রিপোর্ট দেখতে ট্যাপ করুন'
+          : '$monthLabel total flat spend $totalFormatted — open app to view report';
   String get settingsDataSection =>
       _t('অ্যাকাউন্ট ও ডেটা ব্যবস্থাপনা', 'Account & Data Management');
   String get editProfileTitle => _t('প্রোফাইল সম্পাদনা', 'Edit Profile');

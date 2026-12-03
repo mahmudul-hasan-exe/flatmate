@@ -129,4 +129,14 @@ class LocalNotificationService {
       // Ignore in tests or if OS permission has not been granted.
     }
   }
+
+  /// Cancels an active notification in the system tray by ID.
+  Future<void> cancelNotification(int id) async {
+    if (!_isSupportedPlatform || !_initialized) return;
+    try {
+      await _plugin.cancel(id: id);
+    } catch (_) {
+      // Ignore in tests or unsupported environments.
+    }
+  }
 }

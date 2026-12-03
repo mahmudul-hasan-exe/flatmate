@@ -18,6 +18,8 @@ class FlatMateController extends ChangeNotifier {
   static const _kSessionUserJson = 'flatmate_session_user_json';
   static const _kNotifiedIdsPrefix = 'flatmate_notified_ids_';
   static const _kNotifiedAnchorMsPrefix = 'flatmate_notified_anchor_ms_';
+  static const _kMonthlyReportNotifiedPrefix =
+      'flatmate_monthly_report_notified_';
 
   final FirebaseRepository _repo;
   final SettingsController _settings;
@@ -52,9 +54,13 @@ class FlatMateController extends ChangeNotifier {
   List<FlatNotificationModel> _notifications = const [];
   DateTime _notifWatchStartedAt = RealTimeClock.now();
   final Set<String> _inFlightNotifiedIds = <String>{};
+  final Set<String> _sentMonthlyReportKeys = <String>{};
   final Set<String> _pruningKeys = <String>{};
   final Map<String, Set<String>> _pendingPruneDocIds = <String, Set<String>>{};
   Future<void> _notifDispatchChain = Future<void>.value();
+  bool _lastExpenseAlerts = true;
+  bool _lastSettlementAlerts = true;
+  bool _lastMonthlyReportAlerts = true;
 
   FlatMateController({
     required FirebaseRepository repository,
@@ -133,12 +139,30 @@ class FlatMateController extends ChangeNotifier {
       .where((s) => s.monthKey == _selectedMonthKey)
       .toList();
 
-  List<FlatNotificationModel> get notifications => _notifications;
+  static bool isNotificationEnabled(
+    FlatNotificationModel item,
+    SettingsController settings,
+  ) {
+    switch (item.type) {
+      case NotificationType.expense:
+        return settings.expenseAlerts;
+      case NotificationType.meal:
+        return settings.mealReminders;
+      case NotificationType.settlement:
+        return settings.settlementAlerts;
+      case NotificationType.member:
+        return true;
+    }
+  }
+
+  List<FlatNotificationModel> get notifications => _notifications
+      .where((n) => isNotificationEnabled(n, _settings))
+      .toList();
 
   int get unreadNotificationCount {
     final uid = _user?.uid;
     if (uid == null) return 0;
-    return _notifications.where((n) => n.isUnreadFor(uid)).length;
+    return notifications.where((n) => n.isUnreadFor(uid)).length;
   }
 
   MonthlySummary get monthlySummary {
@@ -152,6 +176,11 @@ class FlatMateController extends ChangeNotifier {
   }
 
   void _init() {
+    _lastExpenseAlerts = _settings.expenseAlerts;
+    _lastSettlementAlerts = _settings.settlementAlerts;
+    _lastMonthlyReportAlerts = _settings.monthlyReportAlerts;
+    _settings.addListener(_onSettingsChanged);
+
     _connSub = Connectivity().onConnectivityChanged.listen((results) {
       final offline = results.contains(ConnectivityResult.none) &&
           results.length == 1;
@@ -163,6 +192,62 @@ class FlatMateController extends ChangeNotifier {
 
     _syncRealTime();
     _restoreSession();
+  }
+
+  void _onSettingsChanged() {
+    final prevExpense = _lastExpenseAlerts;
+    final prevSettlement = _lastSettlementAlerts;
+    final prevReport = _lastMonthlyReportAlerts;
+
+    _lastExpenseAlerts = _settings.expenseAlerts;
+    _lastSettlementAlerts = _settings.settlementAlerts;
+    _lastMonthlyReportAlerts = _settings.monthlyReportAlerts;
+
+    if (prevExpense && !_settings.expenseAlerts) {
+      for (final n in _notifications) {
+        if (n.type == NotificationType.expense) {
+          unawaited(
+            LocalNotificationService.instance.cancelNotification(
+              n.id.hashCode & 0x7fffffff,
+            ),
+          );
+        }
+      }
+    }
+    if (prevSettlement && !_settings.settlementAlerts) {
+      for (final n in _notifications) {
+        if (n.type == NotificationType.settlement) {
+          unawaited(
+            LocalNotificationService.instance.cancelNotification(
+              n.id.hashCode & 0x7fffffff,
+            ),
+          );
+        }
+      }
+    }
+    if (prevReport && !_settings.monthlyReportAlerts) {
+      final flatId = _flat?.id;
+      final recent = AppFormatters.recentMonthKeys(count: 2);
+      if (flatId != null && recent.length >= 2) {
+        unawaited(
+          LocalNotificationService.instance.cancelNotification(
+            _monthlyReportNotificationId(flatId, recent[1]),
+          ),
+        );
+      }
+    }
+
+    if ((!prevExpense && _settings.expenseAlerts) ||
+        (!prevSettlement && _settings.settlementAlerts) ||
+        (!prevReport && _settings.monthlyReportAlerts)) {
+      unawaited(LocalNotificationService.instance.requestPermissionIfNeeded());
+    }
+
+    if (!prevReport && _settings.monthlyReportAlerts) {
+      _maybeSendMonthlyReportNotification();
+    }
+
+    notifyListeners();
   }
 
   Future<void> _syncRealTime() async {
@@ -434,6 +519,7 @@ class FlatMateController extends ChangeNotifier {
         idOf: (e) => e.id,
       );
       notifyListeners();
+      _maybeSendMonthlyReportNotification();
     });
 
     _mealsSub = _repo.watchMeals(flatId).listen((items) {
@@ -635,8 +721,10 @@ class FlatMateController extends ChangeNotifier {
         var anchorMs = prefs.getInt(anchorKey);
         final seenIds = <String>{...?prefs.getStringList(idsKey)};
 
-        if (anchorMs == null) {
+        final nowMs = RealTimeClock.now().millisecondsSinceEpoch;
+        if (anchorMs == null || anchorMs > nowMs) {
           anchorMs = _notifWatchStartedAt.millisecondsSinceEpoch;
+          if (anchorMs > nowMs) anchorMs = nowMs;
           await prefs.setInt(anchorKey, anchorMs);
         }
 
@@ -667,7 +755,7 @@ class FlatMateController extends ChangeNotifier {
     if (_inFlightNotifiedIds.contains(item.id)) return;
     _inFlightNotifiedIds.add(item.id);
     if (item.actorUid == uid || !item.isUnreadFor(uid)) return;
-    if (!_shouldDisplayLocalNotification(item)) return;
+    if (!isNotificationEnabled(item, _settings)) return;
     final strings = _settings.strings;
     await LocalNotificationService.instance.showNotification(
       id: item.id.hashCode & 0x7fffffff,
@@ -677,17 +765,67 @@ class FlatMateController extends ChangeNotifier {
     );
   }
 
-  bool _shouldDisplayLocalNotification(FlatNotificationModel item) {
-    switch (item.type) {
-      case NotificationType.expense:
-        return _settings.expenseAlerts;
-      case NotificationType.meal:
-        return _settings.mealReminders;
-      case NotificationType.settlement:
-        return _settings.settlementAlerts;
-      case NotificationType.member:
-        return true;
-    }
+  static int _monthlyReportNotificationId(String flatId, String monthKey) =>
+      'monthly_report_${flatId}_$monthKey'.hashCode & 0x7fffffff;
+
+  void _maybeSendMonthlyReportNotification() {
+    if (!_settings.monthlyReportAlerts) return;
+    final uid = _user?.uid;
+    final flatId = _flat?.id;
+    if (uid == null || uid.isEmpty || flatId == null || flatId.isEmpty) return;
+
+    final recent = AppFormatters.recentMonthKeys(count: 2);
+    if (recent.length < 2) return;
+    final prevMonthKey = recent[1];
+    final prevExpenses = _allExpenses
+        .where(
+          (e) =>
+              e.monthKey == prevMonthKey &&
+              e.category != ExpenseCategory.foodMoney,
+        )
+        .toList();
+    if (prevExpenses.isEmpty) return;
+
+    final reportKey =
+        '$_kMonthlyReportNotifiedPrefix${uid}_${flatId}_$prevMonthKey';
+    if (_sentMonthlyReportKeys.contains(reportKey)) return;
+
+    _notifDispatchChain = _notifDispatchChain.then((_) async {
+      if (!_settings.monthlyReportAlerts) return;
+      if (_user?.uid != uid || _flat?.id != flatId) return;
+      if (_sentMonthlyReportKeys.contains(reportKey)) return;
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.getBool(reportKey) == true) {
+          _sentMonthlyReportKeys.add(reportKey);
+          return;
+        }
+        _sentMonthlyReportKeys.add(reportKey);
+        await prefs.setBool(reportKey, true);
+
+        final totalSpend = prevExpenses.fold<double>(
+          0,
+          (sum, e) => sum + e.amount,
+        );
+        final strings = _settings.strings;
+        final monthLabel = AppFormatters.monthYear(
+          prevMonthKey,
+          strings.isBangla,
+        );
+        final totalFormatted = AppFormatters.currency(
+          totalSpend,
+          strings.isBangla,
+        );
+        await LocalNotificationService.instance.showNotification(
+          id: _monthlyReportNotificationId(flatId, prevMonthKey),
+          title: strings.prefMonthlyReport,
+          body: strings.monthlyReportNotifBody(monthLabel, totalFormatted),
+          payload: 'monthly_report:$prevMonthKey',
+        );
+      } catch (_) {
+        // Ignore storage/plugin errors in headless tests.
+      }
+    });
   }
 
   void selectMonth(String monthKey) {
@@ -954,7 +1092,7 @@ class FlatMateController extends ChangeNotifier {
     await _repo.addExpense(
       flatId: _flat!.id,
       expense: exp,
-      createNotification: _settings.expenseAlerts,
+      createNotification: true,
     );
   }
 
@@ -999,7 +1137,7 @@ class FlatMateController extends ChangeNotifier {
       flatId: _flat!.id,
       entries: entries,
       actor: _user!,
-      createNotification: _settings.mealReminders,
+      createNotification: true,
     );
   }
 
@@ -1032,7 +1170,7 @@ class FlatMateController extends ChangeNotifier {
       flatId: _flat!.id,
       log: log,
       actor: _user!,
-      createNotification: _settings.mealReminders,
+      createNotification: true,
     );
   }
 
@@ -1063,7 +1201,7 @@ class FlatMateController extends ChangeNotifier {
     await _repo.addSettlement(
       flatId: _flat!.id,
       settlement: s,
-      createNotification: _settings.settlementAlerts,
+      createNotification: true,
     );
   }
 
@@ -1074,7 +1212,7 @@ class FlatMateController extends ChangeNotifier {
 
   Future<void> markAllNotificationsRead() async {
     if (_flat == null || _user == null) return;
-    final unread = _notifications
+    final unread = notifications
         .where((n) => n.isUnreadFor(_user!.uid))
         .toList();
     await _repo.markAllNotificationsRead(
@@ -1130,6 +1268,7 @@ class FlatMateController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _settings.removeListener(_onSettingsChanged);
     _userSub?.cancel();
     _allUsersSub?.cancel();
     _flatSub?.cancel();
