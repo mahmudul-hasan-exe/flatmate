@@ -811,6 +811,7 @@ void main() {
       expect(find.text('৳ ৫০০'), findsOneWidget);
       expect(find.text('৳ ৪০০'), findsOneWidget);
       expect(find.text('৳ ১২,৬৮০'), findsOneWidget);
+      expect(find.byType(BentoCard), findsNothing);
       expect(find.text('০১৭১১-২২৩৩৪৪'), findsNothing);
       expect(find.text('চূড়ান্ত ব্যালেন্স'), findsNothing);
     });

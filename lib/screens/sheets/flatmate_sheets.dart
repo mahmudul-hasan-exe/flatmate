@@ -675,28 +675,18 @@ class MemberDetailSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          BentoCard(
-            backgroundColor: palette.subtle,
-            showBorder: false,
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.memberTotalSpendLabel,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  AppFormatters.currency(summary.totalUserSpend, isBangla),
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        fontSize: 24,
-                      ),
-                ),
-              ],
-            ),
+          Text(
+            s.memberTotalSpendLabel,
+            style: Theme.of(context).textTheme.bodySmall,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 4),
+          Text(
+            AppFormatters.currency(summary.totalUserSpend, isBangla),
+            style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                  fontSize: 24,
+                ),
+          ),
+          Divider(height: 28, color: palette.border),
           for (var i = 0; i < categoriesToShow.length; i++) ...[
             if (i > 0) Divider(height: 20, color: palette.border),
             _DetailKeyValueRow(
