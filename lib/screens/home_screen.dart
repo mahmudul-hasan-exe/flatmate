@@ -749,12 +749,14 @@ class _MembersCatalogGrid extends StatelessWidget {
           ),
           itemBuilder: (context, idx) {
             final ms = summary.memberSummaries[idx];
-            final mealShare = summary.totalMonthlyMeals > 0
-                ? ms.mealCount / summary.totalMonthlyMeals
+            final maxMemberSpend = summary.memberSummaries.fold<double>(
+              0.0,
+              (best, item) =>
+                  item.totalUserSpend > best ? item.totalUserSpend : best,
+            );
+            final spendShare = maxMemberSpend > 0
+                ? (ms.totalUserSpend / maxMemberSpend).clamp(0.0, 1.0)
                 : 0.0;
-            final status = ms.getsBack
-                ? s.statusGetsBack
-                : (ms.owes ? s.statusOwes : s.statusSettled);
 
             return BentoCard(
               onTap: () => showMinimalSheet<void>(
@@ -790,13 +792,13 @@ class _MembersCatalogGrid extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${AppFormatters.currency(ms.netBalance.abs(), isBangla)} · $status',
+                    AppFormatters.currency(ms.totalUserSpend, isBangla),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 10),
-                  ThinProgressBar(progress: mealShare),
+                  ThinProgressBar(progress: spendShare),
                 ],
               ),
             );

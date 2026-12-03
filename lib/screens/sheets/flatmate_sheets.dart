@@ -588,17 +588,9 @@ class MemberDetailSheet extends StatelessWidget {
     final palette = context.palette;
     final isBangla = s.isBangla;
 
-    final statusLabel = summary.getsBack
-        ? s.statusGetsBack
-        : (summary.owes ? s.statusOwes : s.statusSettled);
-
     return MinimalSheetContainer(
       title: summary.member.name,
       subtitle: summary.member.isManager ? s.roleManager : s.roleMember,
-      trailing: MinimalPill(
-        label: statusLabel,
-        selected: !summary.isSettled,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -606,92 +598,39 @@ class MemberDetailSheet extends StatelessWidget {
             backgroundColor: palette.subtle,
             showBorder: false,
             padding: const EdgeInsets.all(18),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s.memberSummaryOutstanding,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      AppFormatters.currency(
-                        summary.netBalance.abs(),
-                        isBangla,
-                      ),
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontSize: 24,
-                          ),
-                    ),
-                  ],
-                ),
                 Text(
-                  statusLabel,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  s.memberTotalSpendLabel,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  AppFormatters.currency(summary.totalUserSpend, isBangla),
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        fontSize: 24,
+                      ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          if (mealRate > 0 && summary.mealCount > 0) ...[
-            _DetailKeyValueRow(
-              label: s.totalMonthlyMealsLabel,
-              value:
-                  '${AppFormatters.meals(summary.mealCount, isBangla)} × ${AppFormatters.currency(mealRate, isBangla, forceDecimals: true)}',
-            ),
-            Divider(height: 20, color: palette.border),
-          ],
           _DetailKeyValueRow(
-            label: s.memberSummaryMealCost,
-            value: AppFormatters.currency(summary.mealCost, isBangla),
+            label: s.memberRentPaidLabel,
+            value: AppFormatters.currency(summary.rentPaid, isBangla),
           ),
           Divider(height: 20, color: palette.border),
           _DetailKeyValueRow(
-            label: s.memberSummaryBillShare,
-            value: AppFormatters.currency(summary.billShare, isBangla),
-          ),
-          Divider(height: 20, color: palette.border),
-          _DetailKeyValueRow(
-            label: s.memberSummaryTotalPayable,
-            value: AppFormatters.currency(summary.totalPayable, isBangla),
-            boldValue: true,
-          ),
-          Divider(height: 20, color: palette.border),
-          _DetailKeyValueRow(
-            label: s.foodPaidByMemberLabel,
+            label: s.memberFoodPaidLabel,
             value: AppFormatters.currency(summary.foodMoneyPaid, isBangla),
           ),
           Divider(height: 20, color: palette.border),
           _DetailKeyValueRow(
-            label: s.catGrocery,
-            value: AppFormatters.currency(summary.groceryPaid, isBangla),
+            label: s.memberTotalSpendLabel,
+            value: AppFormatters.currency(summary.totalUserSpend, isBangla),
+            boldValue: true,
           ),
-          Divider(height: 20, color: palette.border),
-          _DetailKeyValueRow(
-            label: s.memberSummaryPaid,
-            value: AppFormatters.currency(summary.paidExpenses, isBangla),
-          ),
-          if (summary.settlementsSent > 0 || summary.settlementsReceived > 0) ...[
-            Divider(height: 20, color: palette.border),
-            _DetailKeyValueRow(
-              label: s.memberSummarySettlements,
-              value: AppFormatters.currency(
-                summary.netSettlementAdjustment,
-                isBangla,
-                showSign: true,
-              ),
-            ),
-          ],
-          if (summary.member.phone.trim().isNotEmpty) ...[
-            Divider(height: 20, color: palette.border),
-            _DetailKeyValueRow(
-              label: s.phoneLabel,
-              value: AppFormatters.digits(summary.member.phone, isBangla),
-            ),
-          ],
           const SizedBox(height: 22),
           PrimaryInkButton(
             label: s.closeAction,

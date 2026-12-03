@@ -381,6 +381,12 @@ class AppStrings {
       _t('মোট প্রদেয় খরচ', 'Total Monthly Share');
   String get memberSummaryOutstanding =>
       _t('চূড়ান্ত ব্যালেন্স', 'Outstanding Balance');
+  String get memberRentPaidLabel =>
+      _t('বাসা ভাড়া দিয়েছেন', 'House Rent Paid');
+  String get memberFoodPaidLabel =>
+      _t('খাবারের টাকা দিয়েছেন', 'Food Money Paid');
+  String get memberTotalSpendLabel =>
+      _t('মোট খরচ হয়েছে', 'Total Spent');
 
   // Notifications
   String get notifFilterAll => _t('সবগুলো', 'All');

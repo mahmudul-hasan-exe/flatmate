@@ -185,9 +185,6 @@ class MonthlyReportScreen extends StatelessWidget {
           Builder(
             builder: (context) {
               final ms = summary.memberSummaries[i];
-              final badge = ms.getsBack
-                  ? s.statusGetsBack
-                  : (ms.owes ? s.statusOwes : s.statusSettled);
               return BentoCard(
                 onTap: () => showMinimalSheet<void>(
                   context: context,
@@ -203,18 +200,9 @@ class MonthlyReportScreen extends StatelessWidget {
                         MonochromeAvatar(name: ms.member.name, size: 36),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ms.member.name,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Text(
-                                '${s.memberSummaryTotalPayable}: ${AppFormatters.currency(ms.totalPayable, isBangla)}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ],
+                          child: Text(
+                            ms.member.name,
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
                         Column(
@@ -222,13 +210,13 @@ class MonthlyReportScreen extends StatelessWidget {
                           children: [
                             Text(
                               AppFormatters.currency(
-                                ms.netBalance.abs(),
+                                ms.totalUserSpend,
                                 isBangla,
                               ),
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                             Text(
-                              badge,
+                              s.memberTotalSpendLabel,
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                           ],
@@ -242,27 +230,27 @@ class MonthlyReportScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _AuditMiniStat(
-                            label: s.memberSummaryPaid,
+                            label: s.memberRentPaidLabel,
                             value: AppFormatters.currency(
-                              ms.paidExpenses,
+                              ms.rentPaid,
                               isBangla,
                             ),
                           ),
                         ),
                         Expanded(
                           child: _AuditMiniStat(
-                            label: s.individualMealCostLabel,
+                            label: s.memberFoodPaidLabel,
                             value: AppFormatters.currency(
-                              ms.mealCost,
+                              ms.foodMoneyPaid,
                               isBangla,
                             ),
                           ),
                         ),
                         Expanded(
                           child: _AuditMiniStat(
-                            label: s.memberSummaryBillShare,
+                            label: s.memberTotalSpendLabel,
                             value: AppFormatters.currency(
-                              ms.billShare,
+                              ms.totalUserSpend,
                               isBangla,
                             ),
                           ),

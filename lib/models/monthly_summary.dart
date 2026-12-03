@@ -6,7 +6,9 @@ class MemberMonthlySummary {
   final double mealCost;
   final double billShare;
   final double totalPayable;
+  final double rentPaid;
   final double foodMoneyPaid;
+  final double otherBillsPaid;
   final double groceryPaid;
   final double paidExpenses;
   final double settlementsSent;
@@ -19,7 +21,9 @@ class MemberMonthlySummary {
     required this.mealCost,
     required this.billShare,
     required this.totalPayable,
+    this.rentPaid = 0.0,
     this.foodMoneyPaid = 0.0,
+    this.otherBillsPaid = 0.0,
     this.groceryPaid = 0.0,
     required this.paidExpenses,
     required this.settlementsSent,
@@ -27,6 +31,7 @@ class MemberMonthlySummary {
     required this.netBalance,
   });
 
+  double get totalUserSpend => rentPaid + foodMoneyPaid + otherBillsPaid;
   double get netSettlementAdjustment => settlementsSent - settlementsReceived;
 
   bool get getsBack => netBalance > 0.5;
@@ -103,7 +108,13 @@ class MonthlySummary {
     var totalBills = 0.0;
 
     final paidByMember = <String, double>{for (final m in members) m.uid: 0.0};
+    final rentPaidByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
     final foodMoneyByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
+    final otherBillsPaidByMember = <String, double>{
       for (final m in members) m.uid: 0.0,
     };
     final groceryPaidByMember = <String, double>{
@@ -151,6 +162,13 @@ class MonthlySummary {
         if (payerTracked) {
           billShareByMember[exp.paidByUid] =
               (billShareByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+          if (exp.category == ExpenseCategory.rent) {
+            rentPaidByMember[exp.paidByUid] =
+                (rentPaidByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+          } else {
+            otherBillsPaidByMember[exp.paidByUid] =
+                (otherBillsPaidByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+          }
         }
       }
     }
@@ -204,7 +222,9 @@ class MonthlySummary {
           mealCost: mCost,
           billShare: bShare,
           totalPayable: payable,
+          rentPaid: rentPaidByMember[member.uid] ?? 0.0,
           foodMoneyPaid: foodMoneyByMember[member.uid] ?? 0.0,
+          otherBillsPaid: otherBillsPaidByMember[member.uid] ?? 0.0,
           groceryPaid: groceryPaidByMember[member.uid] ?? 0.0,
           paidExpenses: paidExp,
           settlementsSent: sent,

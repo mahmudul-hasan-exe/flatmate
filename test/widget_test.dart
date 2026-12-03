@@ -1,3 +1,4 @@
+import 'package:flatmate/controllers/settings_controller.dart';
 import 'package:flatmate/core/l10n/app_strings.dart';
 import 'package:flatmate/core/l10n/formatters.dart';
 import 'package:flatmate/core/theme/app_colors.dart';
@@ -6,9 +7,11 @@ import 'package:flatmate/core/widgets/minimal_components.dart';
 import 'package:flatmate/core/widgets/minimal_pill.dart';
 import 'package:flatmate/models/flat_models.dart';
 import 'package:flatmate/models/monthly_summary.dart';
+import 'package:flatmate/screens/sheets/flatmate_sheets.dart';
 import 'package:flatmate/screens/widgets/food_fund_tracker_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 void main() {
   group('Design System Palette & MinimalPill', () {
@@ -582,6 +585,94 @@ void main() {
         restored.createdAt.millisecondsSinceEpoch,
         created.millisecondsSinceEpoch,
       );
+    });
+
+    testWidgets('MemberDetailSheet shows only rent, food money, and total spent', (
+      tester,
+    ) async {
+      final now = DateTime(2026, 12, 3);
+      final member = FlatMember(
+        uid: 'u1',
+        name: 'তানভীর',
+        phone: '01711223344',
+        isManager: true,
+        joinedAt: now,
+      );
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: [member],
+        expenses: [
+          ExpenseModel(
+            id: 'r1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'বাসা ভাড়া',
+            category: ExpenseCategory.rent,
+            amount: 8000,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'f1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'খাবারের টাকা পরিশোধ',
+            category: ExpenseCategory.foodMoney,
+            amount: 3000,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'bz1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'কাঁচাবাজার',
+            category: ExpenseCategory.grocery,
+            amount: 1500,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+        ],
+        meals: const [],
+        settlements: const [],
+      );
+      final ms = summary.forMember('u1')!;
+      expect(ms.rentPaid, 8000);
+      expect(ms.foodMoneyPaid, 3000);
+      expect(ms.totalUserSpend, 11000);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => SettingsController(),
+          child: MaterialApp(
+            theme: ThemeData(extensions: const [FlatMatePalette.light]),
+            home: Scaffold(
+              body: MemberDetailSheet(
+                summary: ms,
+                mealRate: summary.mealRate,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('বাসা ভাড়া দিয়েছেন'), findsOneWidget);
+      expect(find.text('খাবারের টাকা দিয়েছেন'), findsOneWidget);
+      expect(find.text('মোট খরচ হয়েছে'), findsNWidgets(2));
+      expect(find.text('৳ ৮,০০০'), findsOneWidget);
+      expect(find.text('৳ ৩,০০০'), findsOneWidget);
+      expect(find.text('৳ ১১,০০০'), findsNWidgets(2));
+      expect(find.text('০১৭১১-২২৩৩৪৪'), findsNothing);
+      expect(find.text('চূড়ান্ত ব্যালেন্স'), findsNothing);
     });
   });
 }
