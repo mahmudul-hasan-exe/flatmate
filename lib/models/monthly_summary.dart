@@ -1,0 +1,283 @@
+import 'flat_models.dart';
+
+class MemberMonthlySummary {
+  final FlatMember member;
+  final double mealCount;
+  final double mealCost;
+  final double billShare;
+  final double totalPayable;
+  final double groceryPaid;
+  final double paidExpenses;
+  final double settlementsSent;
+  final double settlementsReceived;
+  final double netBalance;
+
+  const MemberMonthlySummary({
+    required this.member,
+    required this.mealCount,
+    required this.mealCost,
+    required this.billShare,
+    required this.totalPayable,
+    this.groceryPaid = 0.0,
+    required this.paidExpenses,
+    required this.settlementsSent,
+    required this.settlementsReceived,
+    required this.netBalance,
+  });
+
+  double get netSettlementAdjustment => settlementsSent - settlementsReceived;
+
+  bool get getsBack => netBalance > 0.5;
+  bool get owes => netBalance < -0.5;
+  bool get isSettled => !getsBack && !owes;
+}
+
+class SuggestedTransfer {
+  final FlatMember from;
+  final FlatMember to;
+  final double amount;
+
+  const SuggestedTransfer({
+    required this.from,
+    required this.to,
+    required this.amount,
+  });
+}
+
+/// Complete monthly flat financial summary:
+/// - Total grocery cost
+/// - Total monthly meals
+/// - Calculated meal rate
+/// - Individual monthly meal cost
+/// - Rent & utility shares
+/// - Member contributions, settlements, and outstanding balances
+/// - Minimum-transfer debt settlement plan
+class MonthlySummary {
+  final String monthKey;
+  final double totalFoodMoneyPaid;
+  final double totalGroceryCost;
+  final double totalRentAndBills;
+  final double totalMonthlyMeals;
+  final double mealRate;
+  final Map<ExpenseCategory, double> categoryTotals;
+  final Map<String, double> foodMoneyPaidByMember;
+  final List<MemberMonthlySummary> memberSummaries;
+  final List<SuggestedTransfer> suggestedTransfers;
+
+  const MonthlySummary({
+    required this.monthKey,
+    this.totalFoodMoneyPaid = 0.0,
+    required this.totalGroceryCost,
+    required this.totalRentAndBills,
+    required this.totalMonthlyMeals,
+    required this.mealRate,
+    required this.categoryTotals,
+    this.foodMoneyPaidByMember = const {},
+    required this.memberSummaries,
+    required this.suggestedTransfers,
+  });
+
+  double get totalMonthlySpend => totalGroceryCost + totalRentAndBills;
+  double get remainingFoodFund => totalFoodMoneyPaid - totalGroceryCost;
+
+  MemberMonthlySummary? forMember(String uid) {
+    for (final m in memberSummaries) {
+      if (m.member.uid == uid) return m;
+    }
+    return null;
+  }
+
+  factory MonthlySummary.calculate({
+    required String monthKey,
+    required List<FlatMember> members,
+    required List<ExpenseModel> expenses,
+    required List<MealEntryModel> meals,
+    required List<SettlementModel> settlements,
+  }) {
+    final categoryTotals = <ExpenseCategory, double>{};
+
+    var totalFoodMoney = 0.0;
+    var totalGrocery = 0.0;
+    var totalBills = 0.0;
+
+    final paidByMember = <String, double>{for (final m in members) m.uid: 0.0};
+    final foodMoneyByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
+    final groceryPaidByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
+    final billShareByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
+    final groceryShareByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
+
+    for (final exp in expenses) {
+      if (exp.monthKey != monthKey) continue;
+      categoryTotals[exp.category] =
+          (categoryTotals[exp.category] ?? 0.0) + exp.amount;
+
+      final payerTracked = paidByMember.containsKey(exp.paidByUid);
+      if (exp.category.isFoodMoney) {
+        totalFoodMoney += exp.amount;
+        if (payerTracked) {
+          foodMoneyByMember[exp.paidByUid] =
+              (foodMoneyByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+        }
+        continue;
+      }
+
+      if (payerTracked) {
+        paidByMember[exp.paidByUid] =
+            (paidByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+        if (exp.category.isMealPool) {
+          groceryPaidByMember[exp.paidByUid] =
+              (groceryPaidByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+        }
+      }
+
+      if (exp.category.isMealPool) {
+        totalGrocery += exp.amount;
+        if (payerTracked) {
+          groceryShareByMember[exp.paidByUid] =
+              (groceryShareByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+        }
+      } else {
+        totalBills += exp.amount;
+        if (payerTracked) {
+          billShareByMember[exp.paidByUid] =
+              (billShareByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+        }
+      }
+    }
+
+    final mealsByMember = <String, double>{for (final m in members) m.uid: 0.0};
+    var totalMeals = 0.0;
+    for (final entry in meals) {
+      if (entry.monthKey != monthKey) continue;
+      if (mealsByMember.containsKey(entry.memberUid)) {
+        mealsByMember[entry.memberUid] =
+            (mealsByMember[entry.memberUid] ?? 0.0) + entry.totalMeals;
+        totalMeals += entry.totalMeals;
+      }
+    }
+
+    final mealRate = totalMeals > 0 ? (totalGrocery / totalMeals) : 0.0;
+
+    final sentByMember = <String, double>{for (final m in members) m.uid: 0.0};
+    final receivedByMember = <String, double>{
+      for (final m in members) m.uid: 0.0,
+    };
+
+    for (final s in settlements) {
+      if (s.monthKey != monthKey) continue;
+      if (sentByMember.containsKey(s.fromUid)) {
+        sentByMember[s.fromUid] = (sentByMember[s.fromUid] ?? 0.0) + s.amount;
+      }
+      if (receivedByMember.containsKey(s.toUid)) {
+        receivedByMember[s.toUid] =
+            (receivedByMember[s.toUid] ?? 0.0) + s.amount;
+      }
+    }
+
+    final summaries = <MemberMonthlySummary>[];
+    for (final member in members) {
+      final mCount = mealsByMember[member.uid] ?? 0.0;
+      final mCost = totalMeals > 0
+          ? (mCount * mealRate)
+          : (groceryShareByMember[member.uid] ?? 0.0);
+      final bShare = billShareByMember[member.uid] ?? 0.0;
+      final payable = mCost + bShare;
+      final paidExp = paidByMember[member.uid] ?? 0.0;
+      final sent = sentByMember[member.uid] ?? 0.0;
+      final received = receivedByMember[member.uid] ?? 0.0;
+      final net = (paidExp + sent - received) - payable;
+
+      summaries.add(
+        MemberMonthlySummary(
+          member: member,
+          mealCount: mCount,
+          mealCost: mCost,
+          billShare: bShare,
+          totalPayable: payable,
+          groceryPaid: groceryPaidByMember[member.uid] ?? 0.0,
+          paidExpenses: paidExp,
+          settlementsSent: sent,
+          settlementsReceived: received,
+          netBalance: net,
+        ),
+      );
+    }
+
+    final transfers = _computeSuggestedTransfers(summaries);
+
+    return MonthlySummary(
+      monthKey: monthKey,
+      totalFoodMoneyPaid: totalFoodMoney,
+      totalGroceryCost: totalGrocery,
+      totalRentAndBills: totalBills,
+      totalMonthlyMeals: totalMeals,
+      mealRate: mealRate,
+      categoryTotals: categoryTotals,
+      foodMoneyPaidByMember: foodMoneyByMember,
+      memberSummaries: summaries,
+      suggestedTransfers: transfers,
+    );
+  }
+
+  static List<SuggestedTransfer> _computeSuggestedTransfers(
+    List<MemberMonthlySummary> summaries,
+  ) {
+    final debtors = <_BalanceNode>[];
+    final creditors = <_BalanceNode>[];
+
+    for (final s in summaries) {
+      if (s.netBalance < -0.5) {
+        debtors.add(_BalanceNode(s.member, s.netBalance.abs()));
+      } else if (s.netBalance > 0.5) {
+        creditors.add(_BalanceNode(s.member, s.netBalance));
+      }
+    }
+
+    debtors.sort((a, b) => b.remaining.compareTo(a.remaining));
+    creditors.sort((a, b) => b.remaining.compareTo(a.remaining));
+
+    final result = <SuggestedTransfer>[];
+    var i = 0;
+    var j = 0;
+
+    while (i < debtors.length && j < creditors.length) {
+      final d = debtors[i];
+      final c = creditors[j];
+      final transferAmt =
+          d.remaining < c.remaining ? d.remaining : c.remaining;
+
+      if (transferAmt >= 1.0) {
+        result.add(
+          SuggestedTransfer(
+            from: d.member,
+            to: c.member,
+            amount: (transferAmt * 10).round() / 10,
+          ),
+        );
+      }
+
+      d.remaining -= transferAmt;
+      c.remaining -= transferAmt;
+
+      if (d.remaining < 0.5) i++;
+      if (c.remaining < 0.5) j++;
+    }
+
+    return result;
+  }
+}
+
+class _BalanceNode {
+  final FlatMember member;
+  double remaining;
+
+  _BalanceNode(this.member, this.remaining);
+}

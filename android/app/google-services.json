@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "468209613053",
+    "project_id": "flatmate-bd-2026",
+    "storage_bucket": "flatmate-bd-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:468209613053:android:f89efe0e21508f34dce694",
+        "android_client_info": {
+          "package_name": "com.flatmate.bd"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBFLVS5maf3Vo82HoqMzWK7Ov1_d58A0Ss"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

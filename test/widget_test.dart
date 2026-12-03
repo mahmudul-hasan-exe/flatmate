@@ -1,0 +1,560 @@
+import 'package:flatmate/core/l10n/app_strings.dart';
+import 'package:flatmate/core/l10n/formatters.dart';
+import 'package:flatmate/core/theme/app_colors.dart';
+import 'package:flatmate/core/widgets/minimal_app_bar.dart';
+import 'package:flatmate/core/widgets/minimal_components.dart';
+import 'package:flatmate/core/widgets/minimal_pill.dart';
+import 'package:flatmate/models/flat_models.dart';
+import 'package:flatmate/models/monthly_summary.dart';
+import 'package:flatmate/screens/widgets/food_fund_tracker_card.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Design System Palette & MinimalPill', () {
+    test('Light and Dark palettes strictly match hex specification', () {
+      expect(FlatMatePalette.light.scaffold, const Color(0xFFFAFAFA));
+      expect(FlatMatePalette.light.card, const Color(0xFFFFFFFF));
+      expect(FlatMatePalette.light.subtle, const Color(0xFFF3F4F6));
+      expect(FlatMatePalette.light.border, const Color(0xFFE5E7EB));
+      expect(FlatMatePalette.light.primaryText, const Color(0xFF111827));
+      expect(FlatMatePalette.light.secondaryText, const Color(0xFF6B7280));
+
+      expect(FlatMatePalette.dark.scaffold, const Color(0xFF0F1115));
+      expect(FlatMatePalette.dark.card, const Color(0xFF171A21));
+      expect(FlatMatePalette.dark.subtle, const Color(0xFF212630));
+      expect(FlatMatePalette.dark.border, const Color(0xFF282E3A));
+      expect(FlatMatePalette.dark.primaryText, const Color(0xFFF9FAFB));
+      expect(FlatMatePalette.dark.secondaryText, const Color(0xFF9CA3AF));
+    });
+
+    testWidgets('MinimalPill renders active and inactive states cleanly',
+        (tester) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: Scaffold(
+            body: MinimalPill(
+              label: 'হোম',
+              selected: true,
+              onTap: () => tapped = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('হোম'), findsOneWidget);
+      await tester.tap(find.text('হোম'));
+      expect(tapped, isTrue);
+    });
+
+    testWidgets('MinimalEmptyState renders centered without BentoCard background',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: const Scaffold(
+            body: MinimalEmptyState(
+              icon: Icons.inbox_outlined,
+              title: 'Empty Title',
+              subtitle: 'Empty Subtitle',
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Empty Title'), findsOneWidget);
+      expect(find.text('Empty Subtitle'), findsOneWidget);
+      expect(find.byType(BentoCard), findsNothing);
+      expect(find.byType(Center), findsWidgets);
+    });
+  });
+
+  group('Bangla & English Localization & Formatters', () {
+    test('Bangla mode uses Bengali digits and BDT symbol without English mix',
+        () {
+      expect(AppFormatters.currency(24500, true), '৳ ২৪,৫০০');
+      expect(AppFormatters.currency(24500, false), 'BDT 24,500');
+      expect(AppFormatters.meals(12.5, true), '১২.৫ মিল');
+      expect(AppFormatters.meals(12.5, false), '12.5 meals');
+      expect(AppFormatters.monthYear('2026-12', true), 'ডিসেম্বর ২০২৬');
+      expect(AppFormatters.monthYear('2026-12', false), 'December 2026');
+      expect(AppFormatters.parseAmount('২৪,৫০০'), 24500.0);
+      expect(AppFormatters.normalizePhone('০১৭১১-২২৩৩৪৪'), '01711223344');
+      expect(AppFormatters.normalizePhone('+880 1711-223344'), '01711223344');
+      final sampleDt = DateTime(2026, 4, 15);
+      expect(AppFormatters.currentMonthKey(sampleDt), '2026-04');
+      expect(AppFormatters.date(sampleDt, true), '১৫ এপ্রিল ২০২৬');
+      expect(AppFormatters.date(sampleDt, false), '15 Apr 2026');
+      expect(AppFormatters.daysSince(DateTime(2026, 12, 1), DateTime(2026, 12, 3)), 2);
+      expect(AppFormatters.daysAgoLabel(0, true), 'আজ আনা হয়েছে');
+      expect(AppFormatters.daysAgoLabel(3, true), '৩ দিন হয়েছে');
+      expect(AppFormatters.daysAgoLabel(1, false), '1 day ago');
+      expect(
+        AppFormatters.recentMonthKeys(count: 5, anchor: DateTime(2026, 12, 3)),
+        ['2026-12', '2026-11', '2026-10', '2026-09', '2026-08'],
+      );
+    });
+
+    test('AppStrings strictly uses Bangla language only', () {
+      expect(AppLanguage.values, [AppLanguage.bn]);
+      const bn = AppStrings(AppLanguage.bn);
+
+      expect(bn.isBangla, isTrue);
+      expect(bn.navHome, 'হোম');
+      expect(bn.navAccounts, 'হিসাব');
+      expect(bn.navMeals, 'খাবার');
+      expect(bn.navSettings, 'সেটিংস');
+      expect(bn.phoneLabel, 'মোবাইল নম্বর');
+      expect(bn.errPhoneAlreadyRegistered.isNotEmpty, isTrue);
+      expect(bn.errWrongPassword.isNotEmpty, isTrue);
+      expect(bn.manageManagersSection, 'ম্যানেজার পরিচালনা');
+      expect(bn.viewOnlyNotice.isNotEmpty, isTrue);
+      expect(bn.mealsSubPayments, 'খাবারের টাকা');
+      expect(
+        bn.foodPaymentsByMemberHeading,
+        'খাবারের জন্য কে কত টাকা দিয়েছেন',
+      );
+
+      final defaultUser = AppUser.fromMap('01700000000', {
+        'name': 'Tanvir',
+        'phone': '01700000000',
+      });
+      expect(defaultUser.isManager, isFalse);
+
+      final managerUser = AppUser.fromMap('01711111111', {
+        'name': 'Rafi',
+        'phone': '01711111111',
+        'isManager': true,
+      });
+      expect(managerUser.isManager, isTrue);
+
+      final stringManagerUser = AppUser.fromMap('01722222222', {
+        'name': 'Nabil',
+        'phone': '01722222222',
+        'isManager': 'true',
+      });
+      expect(stringManagerUser.isManager, isTrue);
+    });
+  });
+
+  group('Monthly Meal Rate & Settlement Engine', () {
+    test('Calculates exact meal rate, member shares, and settlements', () {
+      final now = DateTime(2026, 12, 3);
+      final members = [
+        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
+      ];
+
+      final expenses = [
+        ExpenseModel(
+          id: 'e1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'Rent',
+          category: ExpenseCategory.rent,
+          amount: 20000,
+          paidByUid: 'u1',
+          paidByName: 'Tanvir',
+          splitAmongUids: const ['u1', 'u2'],
+          date: now,
+          createdAt: now,
+        ),
+        ExpenseModel(
+          id: 'e2',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'Groceries',
+          category: ExpenseCategory.grocery,
+          amount: 3000,
+          paidByUid: 'u2',
+          paidByName: 'Rafi',
+          splitAmongUids: const ['u1', 'u2'],
+          date: now,
+          createdAt: now,
+        ),
+      ];
+
+      final meals = [
+        MealEntryModel(
+          id: 'm1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          dateKey: '2026-12-03',
+          date: now,
+          memberUid: 'u1',
+          memberName: 'Tanvir',
+          breakfast: 1,
+          lunch: 9,
+          dinner: 10,
+          updatedByUid: 'u1',
+          updatedAt: now,
+        ),
+        MealEntryModel(
+          id: 'm2',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          dateKey: '2026-12-03',
+          date: now,
+          memberUid: 'u2',
+          memberName: 'Rafi',
+          breakfast: 0,
+          lunch: 5,
+          dinner: 5,
+          updatedByUid: 'u1',
+          updatedAt: now,
+        ),
+      ];
+
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: expenses,
+        meals: meals,
+        settlements: const [],
+      );
+
+      expect(summary.totalGroceryCost, 3000);
+      expect(summary.totalMonthlyMeals, 30);
+      expect(summary.mealRate, 100);
+
+      final u1 = summary.forMember('u1')!;
+      expect(u1.mealCost, 2000);
+      expect(u1.billShare, 20000);
+      expect(u1.groceryPaid, 0);
+      expect(u1.netBalance, -2000);
+
+      final u2 = summary.forMember('u2')!;
+      expect(u2.mealCost, 1000);
+      expect(u2.billShare, 0);
+      expect(u2.groceryPaid, 3000);
+      expect(u2.netBalance, 2000);
+
+      expect(summary.suggestedTransfers.length, 1);
+      expect(summary.suggestedTransfers.first.from.uid, 'u1');
+      expect(summary.suggestedTransfers.first.to.uid, 'u2');
+      expect(summary.suggestedTransfers.first.amount, 2000);
+    });
+
+    test('Does not split personal bill payments into artificial flatmate debt',
+        () {
+      final now = DateTime(2026, 12, 3);
+      final members = [
+        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
+      ];
+
+      final expenses = [
+        ExpenseModel(
+          id: 'e1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'Gas Bill',
+          category: ExpenseCategory.gas,
+          amount: 780,
+          paidByUid: 'u1',
+          paidByName: 'Tanvir',
+          splitAmongUids: const ['u1', 'u2'],
+          date: now,
+          createdAt: now,
+        ),
+        ExpenseModel(
+          id: 'e2',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'Food Money',
+          category: ExpenseCategory.grocery,
+          amount: 3000,
+          paidByUid: 'u2',
+          paidByName: 'Rafi',
+          splitAmongUids: const ['u1', 'u2'],
+          date: now,
+          createdAt: now,
+        ),
+      ];
+
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: expenses,
+        meals: const [],
+        settlements: const [],
+      );
+
+      expect(summary.totalGroceryCost, 3000);
+      expect(summary.totalMonthlyMeals, 0);
+      expect(summary.forMember('u1')!.billShare, 780);
+      expect(summary.forMember('u1')!.netBalance, 0);
+      expect(summary.forMember('u2')!.netBalance, 0);
+      expect(summary.suggestedTransfers, isEmpty);
+
+      final log = FoodLogModel(
+        id: '2026-12-03_u1',
+        flatId: 'f1',
+        monthKey: '2026-12',
+        dateKey: '2026-12-03',
+        date: now,
+        memberUid: 'u1',
+        memberName: 'Tanvir',
+        breakfastText: 'Ruti and egg',
+        updatedByUid: 'u1',
+        updatedAt: now,
+      );
+      expect(log.hasAnyEntry, isTrue);
+      expect(log.toMap()['breakfastText'], 'Ruti and egg');
+    });
+
+    test('FlatNotificationModel formats meal and food log bodies in Bangla', () {
+      const s = AppStrings(AppLanguage.bn);
+      final now = DateTime(2026, 12, 3, 20, 0);
+
+      final foodLogNotif = FlatNotificationModel(
+        id: 'n1',
+        flatId: 'f1',
+        type: NotificationType.meal,
+        actorUid: 'u1',
+        actorName: 'তানভীর',
+        readByUids: const ['u1'],
+        createdAt: now,
+      );
+      expect(foodLogNotif.isUnreadFor('u1'), isFalse);
+      expect(foodLogNotif.isUnreadFor('u2'), isTrue);
+      expect(
+        foodLogNotif.body(s),
+        'তানভীর দৈনিক খাবারের তথ্য সংরক্ষণ করেছেন',
+      );
+
+      final mealNotif = FlatNotificationModel(
+        id: 'n2',
+        flatId: 'f1',
+        type: NotificationType.meal,
+        actorUid: 'u1',
+        actorName: 'তানভীর',
+        mealCount: 4,
+        readByUids: const ['u1'],
+        createdAt: now,
+      );
+      expect(mealNotif.body(s), 'তানভীর মোট ৪ মিল সংরক্ষণ করেছেন');
+    });
+
+    testWidgets('MinimalAppBar hides notification count numbers', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: Scaffold(
+            appBar: MinimalAppBar(
+              title: 'হোম',
+              unreadCount: 12,
+              isBangla: true,
+              onNotificationsTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('হোম'), findsOneWidget);
+      expect(find.text('১২'), findsNothing);
+      expect(find.text('12'), findsNothing);
+    });
+
+    test('Retention helpers enforce 7-day notifications and 5-month data', () {
+      final anchor = DateTime(2026, 12, 3, 20, 0);
+      expect(
+        AppFormatters.isNotificationWithinDays(
+          DateTime(2026, 11, 26, 20, 0),
+          days: 7,
+          anchor: anchor,
+        ),
+        isTrue,
+      );
+      expect(
+        AppFormatters.isNotificationWithinDays(
+          DateTime(2026, 11, 26, 19, 59),
+          days: 7,
+          anchor: anchor,
+        ),
+        isFalse,
+      );
+
+      expect(
+        AppFormatters.isMonthRetained('2026-08', count: 5, anchor: anchor),
+        isTrue,
+      );
+      expect(
+        AppFormatters.isMonthExpired('2026-08', count: 5, anchor: anchor),
+        isFalse,
+      );
+      expect(
+        AppFormatters.isMonthRetained('2026-07', count: 5, anchor: anchor),
+        isFalse,
+      );
+      expect(
+        AppFormatters.isMonthExpired('2026-07', count: 5, anchor: anchor),
+        isTrue,
+      );
+
+      final yearBoundary = DateTime(2027, 2, 10);
+      expect(
+        AppFormatters.isMonthRetained('2026-10', count: 5, anchor: yearBoundary),
+        isTrue,
+      );
+      expect(
+        AppFormatters.isMonthExpired('2026-09', count: 5, anchor: yearBoundary),
+        isTrue,
+      );
+    });
+
+    test('Tracks Food Money Paid separately from Bazaar/Grocery purchases', () {
+      const s = AppStrings(AppLanguage.bn);
+      final now = DateTime(2026, 12, 3);
+      final members = [
+        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
+      ];
+
+      expect(ExpenseCategory.foodMoney.label(s), 'খাবারের টাকা পরিশোধ');
+      expect(ExpenseCategory.grocery.label(s), 'কাঁচাবাজার / বাজার');
+
+      final expenses = [
+        ExpenseModel(
+          id: 'fm1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'খাবারের টাকা পরিশোধ',
+          category: ExpenseCategory.foodMoney,
+          amount: 3000,
+          paidByUid: 'u1',
+          paidByName: 'Tanvir',
+          splitAmongUids: const ['u1'],
+          date: now,
+          createdAt: now,
+        ),
+        ExpenseModel(
+          id: 'fm2',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'খাবারের টাকা পরিশোধ',
+          category: ExpenseCategory.foodMoney,
+          amount: 3000,
+          paidByUid: 'u2',
+          paidByName: 'Rafi',
+          splitAmongUids: const ['u2'],
+          date: now,
+          createdAt: now,
+        ),
+        ExpenseModel(
+          id: 'bz1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'মাছ ও সবজি বাজার',
+          category: ExpenseCategory.grocery,
+          amount: 2200,
+          paidByUid: 'u1',
+          paidByName: 'Tanvir',
+          splitAmongUids: const ['u1'],
+          date: now,
+          createdAt: now,
+        ),
+      ];
+
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: expenses,
+        meals: const [],
+        settlements: const [],
+      );
+
+      expect(summary.totalFoodMoneyPaid, 6000);
+      expect(summary.totalGroceryCost, 2200);
+      expect(summary.remainingFoodFund, 3800);
+      expect(summary.totalRentAndBills, 0);
+      expect(summary.foodMoneyPaidByMember['u1'], 3000);
+      expect(summary.foodMoneyPaidByMember['u2'], 3000);
+      expect(summary.forMember('u1')!.netBalance, 0);
+      expect(summary.forMember('u2')!.netBalance, 0);
+    });
+
+    testWidgets('FoodFundTrackerCard renders collected, spent, remaining and member payments', (
+      tester,
+    ) async {
+      const s = AppStrings(AppLanguage.bn);
+      final now = DateTime(2026, 12, 3);
+      final members = [
+        FlatMember(uid: 'u1', name: 'তানভীর', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'রাফি', joinedAt: now),
+      ];
+      final flat = FlatModel(
+        id: 'f1',
+        name: 'Flat',
+        address: 'Dhaka',
+        inviteCode: 'FM1234',
+        baseRent: 20000,
+        createdBy: 'u1',
+        memberIds: const ['u1', 'u2'],
+        members: members,
+        createdAt: now,
+      );
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: [
+          ExpenseModel(
+            id: 'fm1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'খাবারের টাকা পরিশোধ',
+            category: ExpenseCategory.foodMoney,
+            amount: 3000,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'bz1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'কাঁচাবাজার',
+            category: ExpenseCategory.grocery,
+            amount: 1200,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+        ],
+        meals: const [],
+        settlements: const [],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: Scaffold(
+            body: FoodFundTrackerCard(
+              flat: flat,
+              summary: summary,
+              s: s,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('খাবারের টাকার হিসাব'), findsOneWidget);
+      expect(find.text('মোট জমা'), findsOneWidget);
+      expect(find.text('মোট খরচ'), findsOneWidget);
+      expect(find.text('অবশিষ্ট আছে'), findsOneWidget);
+      expect(find.text('৳ ৩,০০০'), findsOneWidget);
+      expect(find.text('৳ ১,২০০'), findsOneWidget);
+      expect(find.text('৳ ১,৮০০'), findsOneWidget);
+      expect(find.text('তানভীর: ৳ ৩,০০০'), findsOneWidget);
+      expect(find.text('রাফি: দেননি'), findsOneWidget);
+    });
+  });
+}
