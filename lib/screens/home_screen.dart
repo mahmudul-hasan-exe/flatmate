@@ -286,12 +286,6 @@ class _OverviewBody extends StatelessWidget {
     final rentRemaining = (baseRent - rentPaid).clamp(0.0, double.infinity);
     final isRentPending = baseRent > 0 && rentRemaining > 0.5;
 
-    final heroStatus = mySummary == null
-        ? ''
-        : (mySummary!.getsBack
-            ? s.statusGetsBack
-            : (mySummary!.owes ? s.statusOwes : s.statusSettled));
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
@@ -299,6 +293,15 @@ class _OverviewBody extends StatelessWidget {
         children: [
           // 3. Spacious Hero Card (Rent Status until paid, then Admin / Personal overview)
           BentoCard.hero(
+            onTap: (!isRentPending && !isManager && mySummary != null)
+                ? () => showMinimalSheet<void>(
+                      context: context,
+                      builder: (_) => MemberDetailSheet(
+                        summary: mySummary!,
+                        mealRate: summary.mealRate,
+                      ),
+                    )
+                : null,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -457,30 +460,62 @@ class _OverviewBody extends StatelessWidget {
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ),
-                      if (heroStatus.isNotEmpty)
-                        MinimalPill(
-                          label: heroStatus,
-                          selected: !(mySummary?.isSettled ?? true),
-                        ),
+                      MinimalPill(
+                        label: baseRent > 0 ? s.rentFullyPaidBadge : s.roleMember,
+                        selected: false,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    mySummary != null
-                        ? AppFormatters.currency(
-                            mySummary!.netBalance.abs(),
-                            isBangla,
-                          )
-                        : AppFormatters.currency(
-                            summary.totalMonthlySpend,
-                            isBangla,
-                          ),
+                    AppFormatters.currency(
+                      mySummary?.totalUserSpend ?? 0,
+                      isBangla,
+                    ),
                     style: Theme.of(context).textTheme.displaySmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${s.memberTotalSpendLabel}: ${AppFormatters.currency(mySummary?.totalUserSpend ?? 0, isBangla)}',
+                    '${s.totalFlatOutflow}: ${AppFormatters.currency(summary.totalMonthlySpend, isBangla)}',
                     style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 20),
+                  Divider(height: 1, color: palette.border),
+                  const SizedBox(height: 16),
+                  IntrinsicHeight(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _HeroMetricItem(
+                            label: s.catRent,
+                            value: AppFormatters.currency(
+                              mySummary?.rentPaid ?? 0,
+                              isBangla,
+                            ),
+                          ),
+                        ),
+                        VerticalDivider(width: 16, color: palette.border),
+                        Expanded(
+                          child: _HeroMetricItem(
+                            label: s.accountsSubFoodMoney,
+                            value: AppFormatters.currency(
+                              mySummary?.foodMoneyPaid ?? 0,
+                              isBangla,
+                            ),
+                          ),
+                        ),
+                        VerticalDivider(width: 16, color: palette.border),
+                        Expanded(
+                          child: _HeroMetricItem(
+                            label: s.memberOtherBillsLabel,
+                            value: AppFormatters.currency(
+                              mySummary?.otherBillsPaid ?? 0,
+                              isBangla,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ],

@@ -406,6 +406,8 @@ class AppStrings {
       _t('খাবারের টাকা দিয়েছেন', 'Food Money Paid');
   String get memberTotalSpendLabel =>
       _t('মোট খরচ হয়েছে', 'Total Spent');
+  String get memberOtherBillsLabel =>
+      _t('অন্যান্য বিল', 'Other Bills');
 
   // Notifications
   String get notifFilterAll => _t('সবগুলো', 'All');
