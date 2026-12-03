@@ -479,46 +479,8 @@ class _OverviewBody extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${s.totalFlatOutflow}: ${AppFormatters.currency(summary.totalMonthlySpend, isBangla)}',
+                    '${s.memberTotalSpendLabel}: ${AppFormatters.currency(mySummary?.totalUserSpend ?? 0, isBangla)}',
                     style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 20),
-                  Divider(height: 1, color: palette.border),
-                  const SizedBox(height: 16),
-                  IntrinsicHeight(
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _HeroMetricItem(
-                            label: s.yourTotalPaidLabel,
-                            value: AppFormatters.currency(
-                              mySummary?.paidExpenses ?? 0,
-                              isBangla,
-                            ),
-                          ),
-                        ),
-                        VerticalDivider(width: 16, color: palette.border),
-                        Expanded(
-                          child: _HeroMetricItem(
-                            label: s.yourTotalCostLabel,
-                            value: AppFormatters.currency(
-                              mySummary?.totalPayable ?? 0,
-                              isBangla,
-                            ),
-                          ),
-                        ),
-                        VerticalDivider(width: 16, color: palette.border),
-                        Expanded(
-                          child: _HeroMetricItem(
-                            label: s.totalFoodCostLabel,
-                            value: AppFormatters.currency(
-                              summary.totalGroceryCost,
-                              isBangla,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                   ),
                 ],
               ],
