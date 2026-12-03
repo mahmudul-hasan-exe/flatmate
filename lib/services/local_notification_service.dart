@@ -29,7 +29,7 @@ class LocalNotificationService {
     if (_initialized || !_isSupportedPlatform) return;
     try {
       const androidSettings = AndroidInitializationSettings(
-        '@mipmap/ic_launcher',
+        '@drawable/ic_stat_flatmate',
       );
       const darwinSettings = DarwinInitializationSettings(
         requestAlertPermission: false,

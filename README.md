@@ -40,8 +40,8 @@
 - **Typography & Icons**: `Hind Siliguri` (বাংলা সংখ্যা `০–৯` ও `৳` ফরম্যাটিং) এবং `Iconly` আইকন
 
 ```text
-├── android/                  # Android Gradle, manifest এবং ডিফল্ট লঞ্চার কনফিগারেশন
-├── assets/                   # ফন্ট ও লোকাল অ্যাসেট
+├── android/                  # Android Gradle, manifest এবং অ্যাপ লঞ্চার আইকন কনফিগারেশন
+├── assets/                   # ফন্ট, লোগো (`assets/icon/app_logo.png`) ও লোকাল অ্যাসেট
 ├── lib/
 │   ├── controllers/          # FlatMateController ও SettingsController
 │   ├── core/                 # থিম, টাইপোগ্রাফি, বাংলা লোক্যালাইজেশন ও কমন উইজেট
