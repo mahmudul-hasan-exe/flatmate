@@ -172,8 +172,6 @@ class _HomeScreenState extends State<HomeScreen> {
               expenses: ctrl.monthExpenses,
               isManager: ctrl.isManager,
               onNavigateTab: widget.onNavigateTab,
-              onOpenMembers: () => setState(() => _lens = _HomeLens.members),
-              onOpenReport: () => setState(() => _lens = _HomeLens.report),
             )
           else if (_lens == _HomeLens.members)
             Padding(
@@ -267,8 +265,6 @@ class _OverviewBody extends StatelessWidget {
   final List<ExpenseModel> expenses;
   final bool isManager;
   final ValueChanged<int> onNavigateTab;
-  final VoidCallback onOpenMembers;
-  final VoidCallback onOpenReport;
 
   const _OverviewBody({
     required this.flat,
@@ -277,8 +273,6 @@ class _OverviewBody extends StatelessWidget {
     required this.expenses,
     required this.isManager,
     required this.onNavigateTab,
-    required this.onOpenMembers,
-    required this.onOpenReport,
   });
 
   @override
@@ -297,12 +291,6 @@ class _OverviewBody extends StatelessWidget {
         : (mySummary!.getsBack
             ? s.statusGetsBack
             : (mySummary!.owes ? s.statusOwes : s.statusSettled));
-
-    final settledCount =
-        summary.memberSummaries.where((m) => m.isSettled).length;
-    final settledRatio = summary.memberSummaries.isNotEmpty
-        ? settledCount / summary.memberSummaries.length
-        : 1.0;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -536,91 +524,6 @@ class _OverviewBody extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 22),
-
-          // 4. Two-Column Bento Grid Quick Modules (12px spacing, 16px radius, 2.5px bars)
-          MinimalSectionHeader(title: s.quickBentoSection),
-          Row(
-            children: [
-              Expanded(
-                child: _BentoModuleTile(
-                  icon: IconlyLight.wallet,
-                  title: s.navAccounts,
-                  primaryValue: AppFormatters.currency(
-                    summary.totalMonthlySpend,
-                    isBangla,
-                  ),
-                  subtitle: s.accountsSubAll,
-                  progress: summary.totalMonthlySpend > 0 ? 1.0 : 0.15,
-                  onTap: () => onNavigateTab(1),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _BentoModuleTile(
-                  icon: IconlyLight.swap,
-                  title: s.bentoSettleTitle,
-                  primaryValue: summary.suggestedTransfers.isEmpty
-                      ? s.statusSettled
-                      : AppFormatters.currency(
-                          summary.suggestedTransfers.fold<double>(
-                            0,
-                            (prev, e) => prev + e.amount,
-                          ),
-                          isBangla,
-                        ),
-                  subtitle: s.accountsSubSettle,
-                  progress: settledRatio,
-                  onTap: () => isManager && summary.suggestedTransfers.isNotEmpty
-                      ? showMinimalSheet<void>(
-                          context: context,
-                          builder: (_) => AddSettlementSheet(
-                            suggested: summary.suggestedTransfers.first,
-                          ),
-                        )
-                      : onNavigateTab(1),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _BentoModuleTile(
-                  icon: IconlyLight.user,
-                  title: s.bentoMembersTitle,
-                  primaryValue: AppFormatters.membersCount(
-                    flat.members.length,
-                    isBangla,
-                  ),
-                  subtitle: '${s.invitePrefix}: ${flat.inviteCode}',
-                  progress: 1.0,
-                  onTap: isManager
-                      ? () => showMinimalSheet<void>(
-                            context: context,
-                            builder: (_) => const AddRoommateSheet(),
-                          )
-                      : onOpenMembers,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _BentoModuleTile(
-                  icon: IconlyLight.document,
-                  title: s.bentoReportTitle,
-                  primaryValue: AppFormatters.monthYear(
-                    summary.monthKey,
-                    isBangla,
-                    short: true,
-                  ),
-                  subtitle: s.bentoReportSubtitle,
-                  progress: summary.totalMonthlySpend > 0 ? 1.0 : 0.15,
-                  onTap: onOpenReport,
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 24),
 
           FoodFundTrackerCard(
@@ -848,80 +751,6 @@ class _HeroMetricItem extends StatelessWidget {
           style: Theme.of(context).textTheme.titleSmall,
         ),
       ],
-    );
-  }
-}
-
-class _BentoModuleTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String primaryValue;
-  final String subtitle;
-  final double progress;
-  final VoidCallback onTap;
-
-  const _BentoModuleTile({
-    required this.icon,
-    required this.title,
-    required this.primaryValue,
-    required this.subtitle,
-    required this.progress,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    return BentoCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: palette.subtle,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, size: 18, color: palette.primaryText),
-              ),
-              const Spacer(),
-              Icon(
-                IconlyLight.arrow_right_2,
-                size: 16,
-                color: palette.secondaryText,
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            primaryValue,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-          const SizedBox(height: 12),
-          ThinProgressBar(progress: progress),
-        ],
-      ),
     );
   }
 }
