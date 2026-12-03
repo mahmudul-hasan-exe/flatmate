@@ -37,9 +37,6 @@ class FoodFundTrackerCard extends StatelessWidget {
     };
     final paidCount = paidByMember.values.where((v) => v > 0.5).length;
     final memberCount = flat.members.length;
-    final progress = memberCount > 0
-        ? (paidCount / memberCount).clamp(0.0, 1.0)
-        : 0.0;
 
     return BentoCard(
       onTap: onTap,
@@ -88,8 +85,6 @@ class FoodFundTrackerCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          ThinProgressBar(progress: progress),
           const SizedBox(height: 12),
           Divider(height: 1, color: palette.border),
           const SizedBox(height: 10),

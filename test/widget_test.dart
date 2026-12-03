@@ -565,13 +565,10 @@ void main() {
       expect(find.text('৳ ১,৮০০'), findsOneWidget);
       expect(find.text('তানভীর: ৳ ৩,০০০'), findsOneWidget);
       expect(find.text('রাফি: দেননি'), findsOneWidget);
-      final partialBar = tester.widget<ThinProgressBar>(
-        find.byType(ThinProgressBar),
-      );
-      expect(partialBar.progress, 0.5);
+      expect(find.byType(FractionallySizedBox), findsNothing);
     });
 
-    testWidgets('FoodFundTrackerCard fills progress bar to 100% when all members pay', (
+    testWidgets('FoodFundTrackerCard renders all-paid summary without progress bar', (
       tester,
     ) async {
       const s = AppStrings(AppLanguage.bn);
@@ -654,10 +651,7 @@ void main() {
       );
 
       expect(find.text('৩/৩ জন দিয়েছেন'), findsOneWidget);
-      final fullBar = tester.widget<ThinProgressBar>(
-        find.byType(ThinProgressBar),
-      );
-      expect(fullBar.progress, 1.0);
+      expect(find.byType(FractionallySizedBox), findsNothing);
     });
 
     test('AppUser local session serialization preserves full session state', () {

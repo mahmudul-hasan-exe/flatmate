@@ -330,11 +330,7 @@ class _OverviewBody extends StatelessWidget {
                     '${s.rentRemainingLabel} · ${s.totalBaseRentLabel}: ${AppFormatters.currency(baseRent, isBangla)}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 14),
-                  ThinProgressBar(
-                    progress: baseRent > 0 ? rentPaid / baseRent : 0.0,
-                  ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Divider(height: 1, color: palette.border),
                   const SizedBox(height: 16),
                   IntrinsicHeight(
@@ -659,18 +655,10 @@ class _MembersCatalogGrid extends StatelessWidget {
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            mainAxisExtent: 162,
+            mainAxisExtent: 146,
           ),
           itemBuilder: (context, idx) {
             final ms = summary.memberSummaries[idx];
-            final maxMemberSpend = summary.memberSummaries.fold<double>(
-              0.0,
-              (best, item) =>
-                  item.totalUserSpend > best ? item.totalUserSpend : best,
-            );
-            final spendShare = maxMemberSpend > 0
-                ? (ms.totalUserSpend / maxMemberSpend).clamp(0.0, 1.0)
-                : 0.0;
 
             return BentoCard(
               onTap: () => showMinimalSheet<void>(
@@ -711,8 +699,6 @@ class _MembersCatalogGrid extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 10),
-                  ThinProgressBar(progress: spendShare),
                 ],
               ),
             );

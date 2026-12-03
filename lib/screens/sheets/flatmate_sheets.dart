@@ -791,12 +791,6 @@ class CategoryPaymentSheet extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  ThinProgressBar(
-                    progress: flat.baseRent > 0
-                        ? totalCategoryPaid / flat.baseRent
-                        : 0.0,
-                  ),
                 ],
               ),
             ),

@@ -213,39 +213,6 @@ class TonalAddButton extends StatelessWidget {
   }
 }
 
-/// Thin 2.5px monochrome progress/ratio bar for Bento grid & breakdown cards.
-class ThinProgressBar extends StatelessWidget {
-  final double progress;
-
-  const ThinProgressBar({
-    super.key,
-    required this.progress,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final clamped = progress.isNaN || progress.isInfinite
-        ? 0.0
-        : progress.clamp(0.0, 1.0);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: SizedBox(
-        height: 2.5,
-        width: double.infinity,
-        child: ColoredBox(
-          color: palette.subtle,
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: clamped,
-            child: ColoredBox(color: palette.primaryText),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Consistent geometric rounded-square monogram avatar.
 class MonochromeAvatar extends StatelessWidget {
   final String name;

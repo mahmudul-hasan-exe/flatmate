@@ -13,7 +13,7 @@
 - **Separated Food Fund & Bazaar Accounting**:
   - **Food Money Contributions (`foodMoney`)**: Tracks how much each member deposited into the shared food fund, total bazaar spend, and remaining balance without mixing deposits into expense shares.
   - **Bazaar / Groceries (`grocery`)**: Records raw grocery purchases and who shopped, kept completely separate from food fund deposits.
-  - **Rent & Utility Bills**: Tracks rent and utility payments per member with accurate completion progress bars.
+  - **Rent & Utility Bills**: Tracks rent and utility payments per member with clear paid/unpaid status indicators.
   - **Settlements & Bazaar Reimbursement**: Defaults to **Manager → Bazaar Buyer** so when a non-manager flatmate shops out of pocket, the manager can record the reimbursement cleanly and settle balances to zero.
 - **Role & Member Management**:
   - Phone number + password authentication with local session persistence (`SharedPreferences`) so users remain signed in across app restarts and offline launches.

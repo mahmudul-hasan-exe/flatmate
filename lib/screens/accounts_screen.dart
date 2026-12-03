@@ -383,10 +383,6 @@ class _RentTrackerBanner extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          ThinProgressBar(
-            progress: baseRent > 0 ? rentPaid / baseRent : 1.0,
-          ),
-          const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -454,7 +450,7 @@ class _CategoryBentoGrid extends StatelessWidget {
         crossAxisCount: 2,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        mainAxisExtent: 148,
+        mainAxisExtent: 136,
       ),
       itemBuilder: (context, idx) {
         final cat = categories[idx];
@@ -469,9 +465,6 @@ class _CategoryBentoGrid extends StatelessWidget {
             )
             .map((e) => e.paidByUid)
             .toSet();
-        final ratio = memberCount > 0
-            ? (payerUids.length / memberCount).clamp(0.0, 1.0)
-            : (total > 0 ? 1.0 : 0.0);
 
         return BentoCard(
           onTap: () => showMinimalSheet<void>(
@@ -528,8 +521,6 @@ class _CategoryBentoGrid extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ],
-              const SizedBox(height: 8),
-              ThinProgressBar(progress: ratio),
             ],
           ),
         );

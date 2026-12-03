@@ -142,40 +142,31 @@ class MonthlyReportScreen extends StatelessWidget {
                         Builder(
                           builder: (context) {
                             final entry = expenseCategoryEntries[i];
-                            final ratio = summary.totalMonthlySpend > 0
-                                ? entry.value / summary.totalMonthlySpend
-                                : 0.0;
-                            return Column(
+                            return Row(
                               children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      entry.key.icon,
-                                      size: 18,
-                                      color: palette.primaryText,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        entry.key.label(s),
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium,
-                                      ),
-                                    ),
-                                    Text(
-                                      AppFormatters.currency(
-                                        entry.value,
-                                        isBangla,
-                                      ),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall,
-                                    ),
-                                  ],
+                                Icon(
+                                  entry.key.icon,
+                                  size: 18,
+                                  color: palette.primaryText,
                                 ),
-                                const SizedBox(height: 8),
-                                ThinProgressBar(progress: ratio),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    entry.key.label(s),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium,
+                                  ),
+                                ),
+                                Text(
+                                  AppFormatters.currency(
+                                    entry.value,
+                                    isBangla,
+                                  ),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall,
+                                ),
                               ],
                             );
                           },
