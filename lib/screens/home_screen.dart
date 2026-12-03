@@ -7,32 +7,23 @@ import '../controllers/flatmate_controller.dart';
 import '../controllers/settings_controller.dart';
 import '../core/l10n/formatters.dart';
 import '../core/theme/app_colors.dart';
+import '../core/widgets/minimal_app_bar.dart';
 import '../core/widgets/minimal_bottom_sheet.dart';
 import '../core/widgets/minimal_components.dart';
 import '../core/widgets/minimal_pill.dart';
 import '../models/flat_models.dart';
 import '../models/monthly_summary.dart';
-import 'monthly_report_screen.dart';
 import 'sheets/flatmate_sheets.dart';
 import 'widgets/category_totals_card.dart';
 import 'widgets/food_fund_tracker_card.dart';
 
-enum _HomeLens { overview, members, report }
-
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   final ValueChanged<int> onNavigateTab;
 
   const HomeScreen({
     super.key,
     required this.onNavigateTab,
   });
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  _HomeLens _lens = _HomeLens.overview;
 
   @override
   Widget build(BuildContext context) {
@@ -85,9 +76,45 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
                 Text('·', style: Theme.of(context).textTheme.bodySmall),
-                Text(
-                  AppFormatters.membersCount(flat.members.length, isBangla),
-                  style: Theme.of(context).textTheme.bodySmall,
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const FlatMembersScreen(),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          IconlyLight.user,
+                          size: 14,
+                          color: palette.primaryText,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          AppFormatters.membersCount(
+                            flat.members.length,
+                            isBangla,
+                          ),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(
+                                color: palette.primaryText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 Text('·', style: Theme.of(context).textTheme.bodySmall),
                 InkWell(
@@ -130,27 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 14),
 
-          // 2. Horizontal Scrollable MinimalPill Filters (Sub-views + Month)
-          MinimalPillStrip<_HomeLens>(
-            items: [
-              MinimalPillItem(
-                value: _HomeLens.overview,
-                label: s.filterOverview,
-              ),
-              MinimalPillItem(
-                value: _HomeLens.members,
-                label: s.filterMembers,
-                count: AppFormatters.digits('${flat.members.length}', isBangla),
-              ),
-              MinimalPillItem(
-                value: _HomeLens.report,
-                label: s.filterReport,
-              ),
-            ],
-            selectedValue: _lens,
-            onChanged: (v) => setState(() => _lens = v),
-          ),
-          const SizedBox(height: 10),
+          // 2. Horizontal Scrollable 5-Month Filter
           MinimalPillStrip<String>(
             items: [
               for (final mk in monthKeys)
@@ -164,29 +171,72 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 18),
 
-          if (_lens == _HomeLens.overview)
-            _OverviewBody(
-              flat: flat,
-              summary: summary,
-              mySummary: mySummary,
-              expenses: ctrl.monthExpenses,
-              isManager: ctrl.isManager,
-              onNavigateTab: widget.onNavigateTab,
-            )
-          else if (_lens == _HomeLens.members)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _MembersCatalogGrid(
-                flat: flat,
-                summary: summary,
-                currentUid: ctrl.user?.uid ?? '',
-                isManager: ctrl.isManager,
-              ),
-            )
-          else
-            const MonthlyReportScreen(embedded: true),
+          // 3. Default Overview Home Body
+          _OverviewBody(
+            flat: flat,
+            summary: summary,
+            mySummary: mySummary,
+            expenses: ctrl.monthExpenses,
+            isManager: ctrl.isManager,
+            onNavigateTab: onNavigateTab,
+          ),
         ],
       ),
+    );
+  }
+}
+
+class FlatMembersScreen extends StatelessWidget {
+  const FlatMembersScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<SettingsController>().strings;
+    final ctrl = context.watch<FlatMateController>();
+    final palette = context.palette;
+    final isBangla = s.isBangla;
+    final flat = ctrl.flat;
+
+    return Scaffold(
+      backgroundColor: palette.scaffold,
+      appBar: MinimalAppBar(
+        title: s.filterMembers,
+        isBangla: isBangla,
+        showNotificationBell: false,
+        showBackButton: true,
+      ),
+      body: flat == null
+          ? MinimalLoadingState(label: s.loadingLabel)
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 28),
+              children: [
+                MinimalPillStrip<String>(
+                  items: [
+                    for (final mk in ctrl.availableMonthKeys)
+                      MinimalPillItem(
+                        value: mk,
+                        label: AppFormatters.monthYear(
+                          mk,
+                          isBangla,
+                          short: true,
+                        ),
+                      ),
+                  ],
+                  selectedValue: ctrl.selectedMonthKey,
+                  onChanged: ctrl.selectMonth,
+                ),
+                const SizedBox(height: 18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _MembersCatalogGrid(
+                    flat: flat,
+                    summary: ctrl.monthlySummary,
+                    currentUid: ctrl.user?.uid ?? '',
+                    isManager: ctrl.isManager,
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }
