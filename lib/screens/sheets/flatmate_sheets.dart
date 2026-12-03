@@ -637,21 +637,16 @@ class MemberDetailSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          for (final cat in categoriesToShow) ...[
+          for (var i = 0; i < categoriesToShow.length; i++) ...[
+            if (i > 0) Divider(height: 20, color: palette.border),
             _DetailKeyValueRow(
-              label: cat.label(s),
+              label: categoriesToShow[i].label(s),
               value: AppFormatters.currency(
-                summary.paidForCategory(cat),
+                summary.paidForCategory(categoriesToShow[i]),
                 isBangla,
               ),
             ),
-            Divider(height: 20, color: palette.border),
           ],
-          _DetailKeyValueRow(
-            label: s.memberTotalSpendLabel,
-            value: AppFormatters.currency(summary.totalUserSpend, isBangla),
-            boldValue: true,
-          ),
           const SizedBox(height: 22),
           PrimaryInkButton(
             label: s.closeAction,
@@ -804,16 +799,13 @@ class CategoryPaymentSheet extends StatelessWidget {
                                   style: Theme.of(context).textTheme.titleSmall,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                hasPaid
-                                    ? AppFormatters.currency(paid, isBangla)
-                                    : s.expenseStatusBadge(
-                                        false,
-                                        category.isMealPool,
-                                      ),
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
+                              if (hasPaid) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  AppFormatters.currency(paid, isBangla),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
                               const SizedBox(width: 8),
                               MinimalPill(
                                 label: s.expenseStatusBadge(
@@ -1069,12 +1061,10 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
 class _DetailKeyValueRow extends StatelessWidget {
   final String label;
   final String value;
-  final bool boldValue;
 
   const _DetailKeyValueRow({
     required this.label,
     required this.value,
-    this.boldValue = false,
   });
 
   @override
@@ -1095,11 +1085,9 @@ class _DetailKeyValueRow extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.right,
-            style: boldValue
-                ? Theme.of(context).textTheme.titleMedium
-                : Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
           ),
         ),
       ],

@@ -808,13 +808,13 @@ void main() {
       expect(find.text('গ্যাস বিল'), findsOneWidget);
       expect(find.text('বিদ্যুৎ বিল'), findsOneWidget);
       expect(find.text('ইন্টারনেট ও ওয়াইফাই'), findsOneWidget);
-      expect(find.text('মোট খরচ হয়েছে'), findsNWidgets(2));
+      expect(find.text('মোট খরচ হয়েছে'), findsOneWidget);
       expect(find.text('৳ ৮,০০০'), findsOneWidget);
       expect(find.text('৳ ৩,০০০'), findsOneWidget);
       expect(find.text('৳ ৭৮০'), findsOneWidget);
       expect(find.text('৳ ৫০০'), findsOneWidget);
       expect(find.text('৳ ৪০০'), findsOneWidget);
-      expect(find.text('৳ ১২,৬৮০'), findsNWidgets(2));
+      expect(find.text('৳ ১২,৬৮০'), findsOneWidget);
       expect(find.text('০১৭১১-২২৩৩৪৪'), findsNothing);
       expect(find.text('চূড়ান্ত ব্যালেন্স'), findsNothing);
     });
