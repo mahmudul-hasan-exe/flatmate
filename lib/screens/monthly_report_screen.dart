@@ -74,7 +74,7 @@ class MonthlyReportScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _MetricColumn(
-                        label: s.metricGrocery,
+                        label: s.catGrocery,
                         value: AppFormatters.currency(
                           summary.totalGroceryCost,
                           isBangla,
@@ -84,9 +84,20 @@ class MonthlyReportScreen extends StatelessWidget {
                     VerticalDivider(width: 16, color: palette.border),
                     Expanded(
                       child: _MetricColumn(
-                        label: s.metricRentBills,
+                        label: s.catRent,
                         value: AppFormatters.currency(
-                          summary.totalRentAndBills,
+                          summary.categoryTotals[ExpenseCategory.rent] ?? 0.0,
+                          isBangla,
+                        ),
+                      ),
+                    ),
+                    VerticalDivider(width: 16, color: palette.border),
+                    Expanded(
+                      child: _MetricColumn(
+                        label: s.catElectricity,
+                        value: AppFormatters.currency(
+                          summary.categoryTotals[ExpenseCategory.electricity] ??
+                              0.0,
                           isBangla,
                         ),
                       ),

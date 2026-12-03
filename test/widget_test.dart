@@ -8,6 +8,7 @@ import 'package:flatmate/core/widgets/minimal_pill.dart';
 import 'package:flatmate/models/flat_models.dart';
 import 'package:flatmate/models/monthly_summary.dart';
 import 'package:flatmate/screens/sheets/flatmate_sheets.dart';
+import 'package:flatmate/screens/widgets/category_totals_card.dart';
 import 'package:flatmate/screens/widgets/food_fund_tracker_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -696,6 +697,88 @@ void main() {
         createdAt: DateTime(2026, 12, 3),
       );
       expect(bazaarNotif.body(s), 'তানভীর বাজার করেছেন ৳ ১,২০০');
+    });
+
+    testWidgets('CategoryTotalsCard shows separate totals for rent and each bill', (
+      tester,
+    ) async {
+      const s = AppStrings(AppLanguage.bn);
+      final now = DateTime(2026, 12, 3);
+      final member = FlatMember(
+        uid: 'u1',
+        name: 'তানভীর',
+        isManager: true,
+        joinedAt: now,
+      );
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: [member],
+        expenses: [
+          ExpenseModel(
+            id: 'r1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'বাসা ভাড়া',
+            category: ExpenseCategory.rent,
+            amount: 20000,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'el1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'বিদ্যুৎ বিল',
+            category: ExpenseCategory.electricity,
+            amount: 1500,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'gs1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'গ্যাস বিল',
+            category: ExpenseCategory.gas,
+            amount: 1080,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+        ],
+        meals: const [],
+        settlements: const [],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: CategoryTotalsCard(
+                summary: summary,
+                s: s,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('বাসা ভাড়া'), findsOneWidget);
+      expect(find.text('৳ ২০,০০০'), findsOneWidget);
+      expect(find.text('বিদ্যুৎ বিল'), findsOneWidget);
+      expect(find.text('৳ ১,৫০০'), findsOneWidget);
+      expect(find.text('গ্যাস বিল'), findsOneWidget);
+      expect(find.text('৳ ১,০৮০'), findsOneWidget);
+      expect(find.text('ভাড়া ও বিল'), findsNothing);
     });
   });
 }

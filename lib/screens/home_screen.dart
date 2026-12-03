@@ -14,6 +14,7 @@ import '../models/flat_models.dart';
 import '../models/monthly_summary.dart';
 import 'monthly_report_screen.dart';
 import 'sheets/flatmate_sheets.dart';
+import 'widgets/category_totals_card.dart';
 import 'widgets/food_fund_tracker_card.dart';
 
 enum _HomeLens { overview, members, report }
@@ -431,16 +432,18 @@ class _OverviewBody extends StatelessWidget {
                         VerticalDivider(width: 16, color: palette.border),
                         Expanded(
                           child: _HeroMetricItem(
-                            label: s.rentPaidLabel,
+                            label: s.catRent,
                             value: AppFormatters.currency(rentPaid, isBangla),
                           ),
                         ),
                         VerticalDivider(width: 16, color: palette.border),
                         Expanded(
                           child: _HeroMetricItem(
-                            label: s.metricRentBills,
+                            label: s.catElectricity,
                             value: AppFormatters.currency(
-                              summary.totalRentAndBills,
+                              summary.categoryTotals[
+                                      ExpenseCategory.electricity] ??
+                                  0.0,
                               isBangla,
                             ),
                           ),
@@ -629,6 +632,17 @@ class _OverviewBody extends StatelessWidget {
               builder: (_) => const CategoryPaymentSheet(
                 category: ExpenseCategory.foodMoney,
               ),
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          MinimalSectionHeader(title: s.billCatalogHeading),
+          CategoryTotalsCard(
+            summary: summary,
+            s: s,
+            onCategoryTap: (cat) => showMinimalSheet<void>(
+              context: context,
+              builder: (_) => CategoryPaymentSheet(category: cat),
             ),
           ),
           const SizedBox(height: 24),

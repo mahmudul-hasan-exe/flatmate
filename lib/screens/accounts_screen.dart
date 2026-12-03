@@ -167,6 +167,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                       ExpenseCategory.water,
                                       ExpenseCategory.internet,
                                       ExpenseCategory.maid,
+                                      ExpenseCategory.service,
                                     ]
                                   : const [
                                       ExpenseCategory.grocery,
