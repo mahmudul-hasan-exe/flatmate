@@ -44,6 +44,30 @@ class AppUser {
         'createdAt': Timestamp.fromDate(createdAt),
       };
 
+  Map<String, dynamic> toLocalJson() => {
+        'uid': uid,
+        'name': name,
+        'phone': phone,
+        'isManager': isManager,
+        'activeFlatId': activeFlatId,
+        'createdAtMs': createdAt.millisecondsSinceEpoch,
+      };
+
+  factory AppUser.fromLocalJson(Map<String, dynamic> data) {
+    final rawName = (data['name'] as String?)?.trim() ?? '';
+    final ms = (data['createdAtMs'] as num?)?.toInt();
+    return AppUser(
+      uid: data['uid'] as String? ?? '',
+      name: rawName.isNotEmpty ? rawName : 'FlatMate',
+      phone: data['phone'] as String? ?? '',
+      isManager: _parseBool(data['isManager']),
+      activeFlatId: data['activeFlatId'] as String?,
+      createdAt: ms != null
+          ? DateTime.fromMillisecondsSinceEpoch(ms)
+          : RealTimeClock.now(),
+    );
+  }
+
   AppUser copyWith({
     String? name,
     String? phone,

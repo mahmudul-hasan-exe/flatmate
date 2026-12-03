@@ -556,5 +556,28 @@ void main() {
       expect(find.text('তানভীর: ৳ ৩,০০০'), findsOneWidget);
       expect(find.text('রাফি: দেননি'), findsOneWidget);
     });
+
+    test('AppUser local session serialization preserves full session state', () {
+      final created = DateTime(2026, 12, 1, 10, 30);
+      final user = AppUser(
+        uid: '01711223344',
+        name: 'মাহমুদুল',
+        phone: '01711223344',
+        isManager: true,
+        activeFlatId: 'flat_abc',
+        createdAt: created,
+      );
+
+      final restored = AppUser.fromLocalJson(user.toLocalJson());
+      expect(restored.uid, '01711223344');
+      expect(restored.name, 'মাহমুদুল');
+      expect(restored.phone, '01711223344');
+      expect(restored.isManager, isTrue);
+      expect(restored.activeFlatId, 'flat_abc');
+      expect(
+        restored.createdAt.millisecondsSinceEpoch,
+        created.millisecondsSinceEpoch,
+      );
+    });
   });
 }

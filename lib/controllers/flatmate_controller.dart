@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -14,6 +15,7 @@ import 'settings_controller.dart';
 
 class FlatMateController extends ChangeNotifier {
   static const _kSessionUid = 'flatmate_session_uid';
+  static const _kSessionUserJson = 'flatmate_session_user_json';
   static const _kNotifiedIdsPrefix = 'flatmate_notified_ids_';
   static const _kNotifiedAnchorMsPrefix = 'flatmate_notified_anchor_ms_';
 
@@ -188,6 +190,28 @@ class FlatMateController extends ChangeNotifier {
 
   Future<void> onAppResumed() => _syncRealTime();
 
+  Future<void> _persistSessionUser(AppUser user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_kSessionUid, user.uid);
+      await prefs.setString(_kSessionUserJson, jsonEncode(user.toLocalJson()));
+    } catch (_) {}
+  }
+
+  AppUser? _readLocalSessionUser(SharedPreferences prefs, String expectedUid) {
+    try {
+      final raw = prefs.getString(_kSessionUserJson);
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) return null;
+      final user = AppUser.fromLocalJson(decoded);
+      if (user.uid != expectedUid || user.uid.isEmpty) return null;
+      return user;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _restoreSession() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -200,16 +224,25 @@ class FlatMateController extends ChangeNotifier {
         return;
       }
 
-      final loadedUser = await _repo.getUserById(savedUid, preferCache: true);
-      if (loadedUser == null) {
-        await prefs.remove(_kSessionUid);
-        _user = null;
-        _initializing = false;
-        notifyListeners();
+      final cachedLocalUser = _readLocalSessionUser(prefs, savedUid);
+      if (cachedLocalUser != null) {
+        await _activateSession(cachedLocalUser, persist: false);
         return;
       }
 
-      await _activateSession(loadedUser, persist: false);
+      AppUser? loadedUser;
+      try {
+        loadedUser = await _repo.getUserById(savedUid, preferCache: true);
+      } catch (_) {}
+
+      final restoredUser = loadedUser ??
+          AppUser(
+            uid: savedUid,
+            name: savedUid,
+            phone: savedUid,
+            createdAt: RealTimeClock.now(),
+          );
+      await _activateSession(restoredUser, persist: true);
     } catch (_) {
       _user = null;
       _initializing = false;
@@ -222,11 +255,20 @@ class FlatMateController extends ChangeNotifier {
     bool persist = true,
   }) async {
     if (persist) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_kSessionUid, user.uid);
+      await _persistSessionUser(user);
     }
 
     _explicitlyLeftFlat = false;
+
+    // Immediately show authenticated UI using saved session before network calls.
+    await _userSub?.cancel();
+    _user = user;
+    if ((user.activeFlatId ?? '').isNotEmpty && _flat == null) {
+      _loadingFlat = true;
+    }
+    _initializing = false;
+    _syncAllUsersSubscription();
+    notifyListeners();
 
     FlatModel? initialFlat;
     try {
@@ -244,12 +286,11 @@ class FlatMateController extends ChangeNotifier {
     );
     final flatId = effectiveUser.activeFlatId;
 
-    await _userSub?.cancel();
     _user = effectiveUser;
+    unawaited(_persistSessionUser(effectiveUser));
     _syncAllUsersSubscription();
     await _bindFlatStreams(flatId, initialFlat: initialFlat);
     unawaited(LocalNotificationService.instance.requestPermissionIfNeeded());
-    _initializing = false;
     notifyListeners();
 
     _userSub = _repo.watchUser(user.uid).listen((updatedUser) async {
@@ -279,6 +320,7 @@ class FlatMateController extends ChangeNotifier {
       }
 
       _user = resolvedUpdatedUser;
+      unawaited(_persistSessionUser(resolvedUpdatedUser));
       if (prevManager != resolvedUpdatedUser.isManager) {
         _syncAllUsersSubscription();
         final activeFlatId = resolvedUpdatedUser.activeFlatId;
@@ -728,6 +770,7 @@ class FlatMateController extends ChangeNotifier {
       );
       _explicitlyLeftFlat = false;
       _user = _user!.copyWith(activeFlatId: created.id);
+      unawaited(_persistSessionUser(_user!));
       await _bindFlatStreams(created.id, initialFlat: created);
     } finally {
       _setBusy(false);
@@ -745,6 +788,7 @@ class FlatMateController extends ChangeNotifier {
       if (joined == null) return false;
       _explicitlyLeftFlat = false;
       _user = _user!.copyWith(activeFlatId: joined.id);
+      unawaited(_persistSessionUser(_user!));
       await _bindFlatStreams(joined.id, initialFlat: joined);
       return true;
     } finally {
@@ -840,6 +884,7 @@ class FlatMateController extends ChangeNotifier {
 
     if (_user != null) {
       _user = _user!.copyWith(isManager: _user!.uid == targetUid);
+      unawaited(_persistSessionUser(_user!));
     }
     _syncAllUsersSubscription();
     notifyListeners();
@@ -1054,6 +1099,7 @@ class FlatMateController extends ChangeNotifier {
     try {
       _explicitlyLeftFlat = true;
       _user = _user!.copyWith(clearFlat: true);
+      unawaited(_persistSessionUser(_user!));
       await _repo.leaveActiveFlat(_user!.uid);
       await _clearFlatSubscriptions();
       notifyListeners();
@@ -1072,6 +1118,7 @@ class FlatMateController extends ChangeNotifier {
     await _clearFlatSubscriptions();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_kSessionUid);
+    await prefs.remove(_kSessionUserJson);
     _user = null;
     notifyListeners();
   }
