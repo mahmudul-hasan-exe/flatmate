@@ -18,8 +18,8 @@ class AppTheme {
     ).black;
 
     final fallbackFamilies = isBangla
-        ? const <String>['Plus Jakarta Sans', 'Noto Sans Bengali', 'sans-serif']
-        : const <String>['Hind Siliguri', 'Noto Sans Bengali', 'sans-serif'];
+        ? const <String>['Anek Bangla', 'Plus Jakarta Sans', 'Noto Sans Bengali', 'sans-serif']
+        : const <String>['Anek Bangla', 'Noto Sans Bengali', 'sans-serif'];
 
     TextStyle styleWithFont({
       required double fontSize,
@@ -29,7 +29,7 @@ class AppTheme {
       double? letterSpacing,
     }) {
       final raw = isBangla
-          ? GoogleFonts.hindSiliguri(
+          ? GoogleFonts.anekBangla(
               fontSize: fontSize,
               fontWeight: fontWeight,
               color: color,

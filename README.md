@@ -37,7 +37,7 @@ The latest pre-built Android release APK is available in the repository:
 - **Framework**: Flutter (Material 3, `Provider` state management)
 - **Backend**: Firebase Core & Cloud Firestore (`asia-south1`, validated by `firestore.rules`)
 - **Local Storage & Notifications**: `shared_preferences`, `flutter_local_notifications`, `connectivity_plus`
-- **Typography & Icons**: `Hind Siliguri` font with localized Bengali numerals (`০–৯`) and `৳` BDT formatting; custom `Iconly` light/bold icon set and adaptive launcher icon
+- **Typography & Icons**: `Anek Bangla` font with localized Bengali numerals (`০–৯`) and `৳` BDT formatting; custom `Iconly` light/bold icon set and adaptive launcher icon
 
 ```text
 ├── android/                  # Android Gradle, manifest, and adaptive launcher icon resources
