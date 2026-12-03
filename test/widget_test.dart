@@ -563,6 +563,99 @@ void main() {
       expect(find.text('৳ ১,৮০০'), findsOneWidget);
       expect(find.text('তানভীর: ৳ ৩,০০০'), findsOneWidget);
       expect(find.text('রাফি: দেননি'), findsOneWidget);
+      final partialBar = tester.widget<ThinProgressBar>(
+        find.byType(ThinProgressBar),
+      );
+      expect(partialBar.progress, 0.5);
+    });
+
+    testWidgets('FoodFundTrackerCard fills progress bar to 100% when all members pay', (
+      tester,
+    ) async {
+      const s = AppStrings(AppLanguage.bn);
+      final now = DateTime(2026, 12, 3);
+      final members = [
+        FlatMember(uid: 'u1', name: 'তানভীর', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'রাফি', joinedAt: now),
+        FlatMember(uid: 'u3', name: 'সাকিব', joinedAt: now),
+      ];
+      final flat = FlatModel(
+        id: 'f1',
+        name: 'Flat',
+        address: 'Dhaka',
+        inviteCode: 'FM1234',
+        baseRent: 20000,
+        createdBy: 'u1',
+        memberIds: const ['u1', 'u2', 'u3'],
+        members: members,
+        createdAt: now,
+      );
+      final summary = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: [
+          ExpenseModel(
+            id: 'fm1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'খাবারের টাকা পরিশোধ',
+            category: ExpenseCategory.foodMoney,
+            amount: 3000,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'fm2',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'খাবারের টাকা পরিশোধ',
+            category: ExpenseCategory.foodMoney,
+            amount: 3000,
+            paidByUid: 'u2',
+            paidByName: 'রাফি',
+            splitAmongUids: const ['u2'],
+            date: now,
+            createdAt: now,
+          ),
+          ExpenseModel(
+            id: 'fm3',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'খাবারের টাকা পরিশোধ',
+            category: ExpenseCategory.foodMoney,
+            amount: 3000,
+            paidByUid: 'u3',
+            paidByName: 'সাকিব',
+            splitAmongUids: const ['u3'],
+            date: now,
+            createdAt: now,
+          ),
+        ],
+        meals: const [],
+        settlements: const [],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: Scaffold(
+            body: FoodFundTrackerCard(
+              flat: flat,
+              summary: summary,
+              s: s,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('৩/৩ জন দিয়েছেন'), findsOneWidget);
+      final fullBar = tester.widget<ThinProgressBar>(
+        find.byType(ThinProgressBar),
+      );
+      expect(fullBar.progress, 1.0);
     });
 
     test('AppUser local session serialization preserves full session state', () {

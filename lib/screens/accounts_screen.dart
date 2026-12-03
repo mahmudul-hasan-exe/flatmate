@@ -174,14 +174,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                       ExpenseCategory.household,
                                     ],
                               categoryTotals: summary.categoryTotals,
-                              denominator: _view == _AccountsView.bills
-                                  ? summary.totalRentAndBills
-                                  : (summary.totalGroceryCost +
-                                      (summary.categoryTotals[
-                                              ExpenseCategory.household] ??
-                                          0)),
                               expenses: allExpenses,
-                              memberCount: ctrl.flat?.members.length ?? 0,
+                              memberUids: {
+                                for (final m in ctrl.flat?.members ?? const [])
+                                  m.uid,
+                              },
                             ),
                             const SizedBox(height: 22),
                           ],
@@ -442,16 +439,14 @@ class _RentTrackerBanner extends StatelessWidget {
 class _CategoryBentoGrid extends StatelessWidget {
   final List<ExpenseCategory> categories;
   final Map<ExpenseCategory, double> categoryTotals;
-  final double denominator;
   final List<ExpenseModel> expenses;
-  final int memberCount;
+  final Set<String> memberUids;
 
   const _CategoryBentoGrid({
     required this.categories,
     required this.categoryTotals,
-    required this.denominator,
     required this.expenses,
-    required this.memberCount,
+    required this.memberUids,
   });
 
   @override
@@ -472,11 +467,19 @@ class _CategoryBentoGrid extends StatelessWidget {
       itemBuilder: (context, idx) {
         final cat = categories[idx];
         final total = categoryTotals[cat] ?? 0.0;
-        final ratio = denominator > 0 ? total / denominator : 0.0;
+        final memberCount = memberUids.length;
         final payerUids = expenses
-            .where((e) => e.category == cat)
+            .where(
+              (e) =>
+                  e.category == cat &&
+                  e.amount > 0 &&
+                  (memberUids.isEmpty || memberUids.contains(e.paidByUid)),
+            )
             .map((e) => e.paidByUid)
             .toSet();
+        final ratio = memberCount > 0
+            ? (payerUids.length / memberCount).clamp(0.0, 1.0)
+            : (total > 0 ? 1.0 : 0.0);
 
         return BentoCard(
           onTap: () => showMinimalSheet<void>(
