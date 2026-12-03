@@ -140,6 +140,26 @@ class MonthlySummary {
       for (final m in members) m.uid: 0.0,
     };
 
+    final mealSharePendingMeals = meals.where((e) => e.monthKey == monthKey);
+    var totalMeals = 0.0;
+    final mealsByMember = <String, double>{for (final m in members) m.uid: 0.0};
+    for (final entry in mealSharePendingMeals) {
+      if (mealsByMember.containsKey(entry.memberUid)) {
+        mealsByMember[entry.memberUid] =
+            (mealsByMember[entry.memberUid] ?? 0.0) + entry.totalMeals;
+        totalMeals += entry.totalMeals;
+      }
+    }
+
+    String? managerUid;
+    for (final m in members) {
+      if (m.isManager) {
+        managerUid = m.uid;
+        break;
+      }
+    }
+    managerUid ??= members.isNotEmpty ? members.first.uid : null;
+
     for (final exp in expenses) {
       if (exp.monthKey != monthKey) continue;
       categoryTotals[exp.category] =
@@ -171,8 +191,14 @@ class MonthlySummary {
       if (exp.category.isMealPool) {
         totalGrocery += exp.amount;
         if (payerTracked) {
-          groceryShareByMember[exp.paidByUid] =
-              (groceryShareByMember[exp.paidByUid] ?? 0.0) + exp.amount;
+          // If a non-manager member pays for bazaar from their own pocket,
+          // the manager (holding pooled food funds) owes them reimbursement.
+          final shareTargetUid =
+              (managerUid != null && exp.paidByUid != managerUid)
+                  ? managerUid
+                  : exp.paidByUid;
+          groceryShareByMember[shareTargetUid] =
+              (groceryShareByMember[shareTargetUid] ?? 0.0) + exp.amount;
         }
       } else {
         totalBills += exp.amount;
@@ -187,17 +213,6 @@ class MonthlySummary {
                 (otherBillsPaidByMember[exp.paidByUid] ?? 0.0) + exp.amount;
           }
         }
-      }
-    }
-
-    final mealsByMember = <String, double>{for (final m in members) m.uid: 0.0};
-    var totalMeals = 0.0;
-    for (final entry in meals) {
-      if (entry.monthKey != monthKey) continue;
-      if (mealsByMember.containsKey(entry.memberUid)) {
-        mealsByMember[entry.memberUid] =
-            (mealsByMember[entry.memberUid] ?? 0.0) + entry.totalMeals;
-        totalMeals += entry.totalMeals;
       }
     }
 

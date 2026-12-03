@@ -348,9 +348,20 @@ class AppStrings {
 
   String get addSettlementSheetTitle =>
       _t('পরিশোধ এন্ট্রি করুন', 'Record Settlement');
-  String get payerMemberLabel => _t('কে দিচ্ছেন (প্রদানকারী)', 'Paid By (Sender)');
+  String get payerMemberLabel =>
+      _t('কে দিচ্ছেন (ম্যানেজার)', 'Paid By (Manager)');
   String get receiverMemberLabel =>
-      _t('কে পাচ্ছেন (গ্রহণকারী)', 'Paid To (Receiver)');
+      _t('কে পাচ্ছেন (যিনি বাজার করেছেন)', 'Paid To (Bazaar Buyer)');
+  String get settlementBazaarRuleNote => _t(
+        'সবার খাবারের টাকা ম্যানেজারের কাছে জমা থাকে। ম্যানেজার ছাড়া অন্য কেউ নিজের টাকায় বাজার করলে ম্যানেজার এখান থেকে সেই টাকা ফেরত দেওয়ার হিসাব রাখবেন।',
+        'Food funds stay with the manager. If another member shops using personal money, record the manager reimbursement here.',
+      );
+  String get bazaarReimbursementDefaultNote =>
+      _t('নিজের টাকায় করা বাজারের টাকা ফেরত', 'Bazaar reimbursement');
+  String get errNeedTwoMembersSettlement => _t(
+        'পরিশোধ হিসাবের জন্য কমপক্ষে ২ জন সদস্য থাকতে হবে',
+        'At least 2 flat members are required for settlements',
+      );
   String get paymentMethodLabel => _t('মাধ্যম', 'Payment Method');
   String get methodCash => _t('নগদ', 'Cash');
   String get methodBkash => _t('বিকাশ', 'bKash');

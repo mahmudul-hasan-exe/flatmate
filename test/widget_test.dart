@@ -268,7 +268,7 @@ void main() {
           flatId: 'f1',
           monthKey: '2026-12',
           title: 'Food Money',
-          category: ExpenseCategory.grocery,
+          category: ExpenseCategory.foodMoney,
           amount: 3000,
           paidByUid: 'u2',
           paidByName: 'Rafi',
@@ -286,7 +286,7 @@ void main() {
         settlements: const [],
       );
 
-      expect(summary.totalGroceryCost, 3000);
+      expect(summary.totalFoodMoneyPaid, 3000);
       expect(summary.totalMonthlyMeals, 0);
       expect(summary.forMember('u1')!.billShare, 780);
       expect(summary.forMember('u1')!.netBalance, 0);
@@ -922,6 +922,68 @@ void main() {
       expect(find.text('গ্যাস বিল'), findsOneWidget);
       expect(find.text('৳ ১,০৮০'), findsOneWidget);
       expect(find.text('ভাড়া ও বিল'), findsNothing);
+    });
+
+    test('Manager reimburses non-manager member who shops bazaar out of pocket',
+        () {
+      final now = DateTime(2026, 12, 3);
+      final members = [
+        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
+        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
+      ];
+
+      final expenses = [
+        ExpenseModel(
+          id: 'bz1',
+          flatId: 'f1',
+          monthKey: '2026-12',
+          title: 'মাছ ও সবজি বাজার',
+          category: ExpenseCategory.grocery,
+          amount: 1200,
+          paidByUid: 'u2',
+          paidByName: 'Rafi',
+          splitAmongUids: const ['u2'],
+          date: now,
+          createdAt: now,
+        ),
+      ];
+
+      final pending = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: expenses,
+        meals: const [],
+        settlements: const [],
+      );
+      expect(pending.suggestedTransfers.length, 1);
+      expect(pending.suggestedTransfers.first.from.uid, 'u1');
+      expect(pending.suggestedTransfers.first.to.uid, 'u2');
+      expect(pending.suggestedTransfers.first.amount, 1200);
+
+      final settled = MonthlySummary.calculate(
+        monthKey: '2026-12',
+        members: members,
+        expenses: expenses,
+        meals: const [],
+        settlements: [
+          SettlementModel(
+            id: 's1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            fromUid: 'u1',
+            fromName: 'Tanvir',
+            toUid: 'u2',
+            toName: 'Rafi',
+            amount: 1200,
+            method: PaymentMethod.cash,
+            date: now,
+            createdAt: now,
+          ),
+        ],
+      );
+      expect(settled.suggestedTransfers, isEmpty);
+      expect(settled.forMember('u1')!.netBalance, 0);
+      expect(settled.forMember('u2')!.netBalance, 0);
     });
   });
 }

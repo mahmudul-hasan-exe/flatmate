@@ -401,6 +401,7 @@ class _AddSettlementSheetState extends State<AddSettlementSheet> {
   String? _toUid;
   PaymentMethod _method = PaymentMethod.bkash;
   bool _saving = false;
+  bool _noteInitialized = false;
 
   @override
   void initState() {
@@ -412,11 +413,45 @@ class _AddSettlementSheetState extends State<AddSettlementSheet> {
       _toUid = widget.suggested!.to.uid;
       _amountCtrl.text = widget.suggested!.amount.toStringAsFixed(0);
     } else if (members.length >= 2) {
-      _fromUid = ctrl.user?.uid ?? members.first.uid;
-      _toUid = members.firstWhere(
-        (m) => m.uid != _fromUid,
-        orElse: () => members.last,
-      ).uid;
+      final manager = members.firstWhere(
+        (m) => m.isManager,
+        orElse: () => ctrl.user != null
+            ? members.firstWhere(
+                (m) => m.uid == ctrl.user!.uid,
+                orElse: () => members.first,
+              )
+            : members.first,
+      );
+      _fromUid = manager.uid;
+      final transfers = ctrl.monthlySummary.suggestedTransfers;
+      SuggestedTransfer? matching;
+      for (final tr in transfers) {
+        if (tr.from.uid == manager.uid) {
+          matching = tr;
+          break;
+        }
+      }
+      if (matching != null) {
+        _toUid = matching.to.uid;
+        _amountCtrl.text = matching.amount.toStringAsFixed(0);
+      } else {
+        _toUid = members
+            .firstWhere(
+              (m) => m.uid != _fromUid,
+              orElse: () => members.last,
+            )
+            .uid;
+      }
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_noteInitialized) {
+      final s = context.read<SettingsController>().strings;
+      _noteCtrl.text = s.bazaarReimbursementDefaultNote;
+      _noteInitialized = true;
     }
   }
 
@@ -473,12 +508,37 @@ class _AddSettlementSheetState extends State<AddSettlementSheet> {
 
     return MinimalSheetContainer(
       title: s.addSettlementSheetTitle,
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            MinimalSectionHeader(title: s.payerMemberLabel),
+      child: members.length < 2
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.errNeedTwoMembersSettlement,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 18),
+                PrimaryInkButton(
+                  label: s.closeAction,
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            )
+          : Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  BentoCard(
+                    backgroundColor: palette.subtle,
+                    showBorder: false,
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      s.settlementBazaarRuleNote,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  MinimalSectionHeader(title: s.payerMemberLabel),
             Wrap(
               spacing: 8,
               runSpacing: 8,

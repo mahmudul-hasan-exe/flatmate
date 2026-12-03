@@ -85,27 +85,19 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   onChanged: (v) => setState(() => _view = v),
                 ),
               ),
-              if (ctrl.isManager)
+              if (ctrl.isManager && _view != _AccountsView.settlements)
                 TonalAddButton(
                   onTap: () {
-                    if (_view == _AccountsView.settlements) {
-                      showMinimalSheet<void>(
-                        context: context,
-                        builder: (_) => const AddSettlementSheet(),
-                      );
-                    } else {
-                      showMinimalSheet<void>(
-                        context: context,
-                        builder: (_) => AddExpenseSheet(
-                          initialCategory: switch (_view) {
-                            _AccountsView.foodMoney =>
-                              ExpenseCategory.foodMoney,
-                            _AccountsView.bills => ExpenseCategory.rent,
-                            _ => ExpenseCategory.grocery,
-                          },
-                        ),
-                      );
-                    }
+                    showMinimalSheet<void>(
+                      context: context,
+                      builder: (_) => AddExpenseSheet(
+                        initialCategory: switch (_view) {
+                          _AccountsView.foodMoney => ExpenseCategory.foodMoney,
+                          _AccountsView.bills => ExpenseCategory.rent,
+                          _ => ExpenseCategory.grocery,
+                        },
+                      ),
+                    );
                   },
                 ),
             ],
@@ -727,7 +719,7 @@ class _SettlementsWorkspace extends StatelessWidget {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${item.method.label(s)} · ${AppFormatters.date(item.date, isBangla, includeYear: false)}',
+                                          '${item.method.label(s)} · ${AppFormatters.date(item.date, isBangla, includeYear: false)}${item.note.trim().isNotEmpty ? ' · ${item.note.trim()}' : ''}',
                                           style: Theme.of(context)
                                               .textTheme
                                               .bodySmall,
