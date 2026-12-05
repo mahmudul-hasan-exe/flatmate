@@ -23,7 +23,6 @@ rules_version = '2';
 //   - name: string (optional on partial merge, 1..100 chars) - display name
 //   - phone: string (optional on partial merge, 1..30 chars) - login phone number
 //   - password: string (optional on partial merge, 6..128 chars) - account password
-//   - email: string (optional legacy field, 0..254 chars) - legacy email address
 //   - isManager: bool (optional on partial merge, default false) - whether user has manager privileges
 //   - activeFlatId: string | null (optional, 1..128 chars when string) - currently active flat ID
 //   - createdAt: timestamp (optional on partial merge, immutable once set) - account creation timestamp
@@ -41,7 +40,6 @@ rules_version = '2';
 //       { uid: string, name: string, phone: string, isManager: bool, joinedAt: timestamp }
 //   - createdAt: timestamp (required, immutable) - flat creation timestamp
 //   - gasCylinderDate: timestamp | null (optional) - date gas cylinder was brought
-//   - cookingOilDate: timestamp | null (optional) - date cooking oil was brought
 //
 // Subcollection: flats/{flatId}/expenses
 // Document ID: {expenseId}
@@ -57,60 +55,14 @@ rules_version = '2';
 //   - date: timestamp (required) - expense date
 //   - createdAt: timestamp (required, immutable) - record creation timestamp
 //
-// Subcollection: flats/{flatId}/meals
-// Document ID: {mealId} (pattern: {dateKey}_{memberUid})
-// Fields:
-//   - monthKey: string (required, 1..20 chars, immutable) - YYYY-MM month key
-//   - dateKey: string (required, 1..20 chars, immutable) - YYYY-MM-DD date key
-//   - date: timestamp (required) - meal entry date
-//   - memberUid: string (required, 1..128 chars, immutable) - member ID
-//   - memberName: string (required, 1..100 chars) - member display name
-//   - breakfast: number (required, 0..50) - breakfast count
-//   - lunch: number (required, 0..50) - lunch count
-//   - dinner: number (required, 0..50) - dinner count
-//   - guest: number (required, 0..100) - guest meal count
-//   - totalMeals: number (required, 0..250) - total meal count
-//   - updatedByUid: string (required, 1..128 chars) - actor ID who saved entry
-//   - updatedAt: timestamp (required) - last update timestamp
-//
-// Subcollection: flats/{flatId}/foodLogs
-// Document ID: {logId} (pattern: {dateKey}_{memberUid})
-// Fields:
-//   - monthKey: string (required, 1..20 chars, immutable) - YYYY-MM month key
-//   - dateKey: string (required, 1..20 chars, immutable) - YYYY-MM-DD date key
-//   - date: timestamp (required) - food log entry date
-//   - memberUid: string (required, 1..128 chars, immutable) - member ID
-//   - memberName: string (required, 1..100 chars) - member display name
-//   - breakfastText: string (required, 0..500 chars) - written breakfast log
-//   - lunchText: string (required, 0..500 chars) - written lunch log
-//   - dinnerText: string (required, 0..500 chars) - written dinner log
-//   - updatedByUid: string (required, 1..128 chars) - actor ID who saved entry
-//   - updatedAt: timestamp (required) - last update timestamp
-//
-// Subcollection: flats/{flatId}/settlements
-// Document ID: {settlementId}
-// Fields:
-//   - monthKey: string (required, 1..20 chars) - YYYY-MM month key
-//   - fromUid: string (required, 1..128 chars) - payer member ID
-//   - fromName: string (required, 1..100 chars) - payer display name
-//   - toUid: string (required, 1..128 chars) - receiver member ID
-//   - toName: string (required, 1..100 chars) - receiver display name
-//   - amount: number (required, > 0 and <= 100000000) - settled amount
-//   - method: string (required, enum) - cash|bkash|nagad|bank
-//   - note: string (optional, 0..500 chars) - optional payment reference/note
-//   - date: timestamp (required) - settlement date
-//   - createdAt: timestamp (required, immutable) - record creation timestamp
-//
 // Subcollection: flats/{flatId}/notifications
 // Document ID: {notificationId}
 // Fields:
-//   - type: string (required, enum, immutable) - expense|meal|settlement|member
+//   - type: string (required, enum, immutable) - expense|member
 //   - actorUid: string (required, 1..128 chars, immutable) - actor ID
 //   - actorName: string (required, 1..100 chars) - actor display name
-//   - targetName: string (optional, 0..100 chars) - optional target member name
 //   - categoryKey: string (optional, 0..40 chars) - optional expense category key
 //   - amount: number (required, 0..100000000) - associated amount (0 if N/A)
-//   - mealCount: number (required, 0..10000) - associated meal count (0 if N/A)
 //   - readByUids: list<string> (required, 0..100 items) - IDs that read notification
 //   - createdAt: timestamp (required, immutable) - notification timestamp
 //
@@ -192,11 +144,10 @@ service cloud.firestore {
     // Validate /users/{userId} (Firestore-managed phone+password accounts & partial merges)
     function isValidUser(data) {
       return data.keys().size() >= 1 &&
-        hasOnlyAllowedFields(['name', 'phone', 'password', 'email', 'isManager', 'activeFlatId', 'createdAt']) &&
+        hasOnlyAllowedFields(['name', 'phone', 'password', 'isManager', 'activeFlatId', 'createdAt']) &&
         (!('name' in data) || (data.name is string && data.name.size() >= 1 && data.name.size() <= 100)) &&
         (!('phone' in data) || (data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30)) &&
         (!('password' in data) || (data.password is string && data.password.size() >= 6 && data.password.size() <= 128)) &&
-        (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
         (!('isManager' in data) || data.isManager is bool) &&
         (!('activeFlatId' in data) || data.activeFlatId == null || (data.activeFlatId is string && data.activeFlatId.size() >= 1 && data.activeFlatId.size() <= 128)) &&
         (!('createdAt' in data) || data.createdAt is timestamp);
@@ -223,7 +174,7 @@ service cloud.firestore {
         hasOnlyAllowedFields([
           'name', 'address', 'inviteCode', 'baseRent',
           'createdBy', 'memberIds', 'members', 'createdAt',
-          'gasCylinderDate', 'cookingOilDate'
+          'gasCylinderDate'
         ]) &&
         validStringLength('name', 1, 120) &&
         validStringLength('address', 0, 300) &&
@@ -237,8 +188,7 @@ service cloud.firestore {
         isValidFlatMemberMap(data.members[0]) &&
         isValidFlatMemberMap(data.members[data.members.size() - 1]) &&
         data.createdAt is timestamp &&
-        (!('gasCylinderDate' in data) || data.gasCylinderDate == null || data.gasCylinderDate is timestamp) &&
-        (!('cookingOilDate' in data) || data.cookingOilDate == null || data.cookingOilDate is timestamp);
+        (!('gasCylinderDate' in data) || data.gasCylinderDate == null || data.gasCylinderDate is timestamp);
     }
 
     // Validate /flats/{flatId}/expenses/{expenseId}
@@ -267,97 +217,22 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
-    // Validate /flats/{flatId}/meals/{mealId}
-    function isValidMeal(data) {
-      return hasRequiredFields([
-          'monthKey', 'dateKey', 'date', 'memberUid', 'memberName',
-          'breakfast', 'lunch', 'dinner', 'guest', 'totalMeals',
-          'updatedByUid', 'updatedAt'
-        ]) &&
-        hasOnlyAllowedFields([
-          'monthKey', 'dateKey', 'date', 'memberUid', 'memberName',
-          'breakfast', 'lunch', 'dinner', 'guest', 'totalMeals',
-          'updatedByUid', 'updatedAt'
-        ]) &&
-        validStringLength('monthKey', 1, 20) &&
-        validStringLength('dateKey', 1, 20) &&
-        data.date is timestamp &&
-        validStringLength('memberUid', 1, 128) &&
-        validStringLength('memberName', 1, 100) &&
-        data.breakfast is number && data.breakfast >= 0 && data.breakfast <= 50 &&
-        data.lunch is number && data.lunch >= 0 && data.lunch <= 50 &&
-        data.dinner is number && data.dinner >= 0 && data.dinner <= 50 &&
-        data.guest is number && data.guest >= 0 && data.guest <= 100 &&
-        data.totalMeals is number && data.totalMeals >= 0 && data.totalMeals <= 250 &&
-        validStringLength('updatedByUid', 1, 128) &&
-        data.updatedAt is timestamp;
-    }
-
-    // Validate /flats/{flatId}/foodLogs/{logId}
-    function isValidFoodLog(data) {
-      return hasRequiredFields([
-          'monthKey', 'dateKey', 'date', 'memberUid', 'memberName',
-          'breakfastText', 'lunchText', 'dinnerText',
-          'updatedByUid', 'updatedAt'
-        ]) &&
-        hasOnlyAllowedFields([
-          'monthKey', 'dateKey', 'date', 'memberUid', 'memberName',
-          'breakfastText', 'lunchText', 'dinnerText',
-          'updatedByUid', 'updatedAt'
-        ]) &&
-        validStringLength('monthKey', 1, 20) &&
-        validStringLength('dateKey', 1, 20) &&
-        data.date is timestamp &&
-        validStringLength('memberUid', 1, 128) &&
-        validStringLength('memberName', 1, 100) &&
-        validStringLength('breakfastText', 0, 500) &&
-        validStringLength('lunchText', 0, 500) &&
-        validStringLength('dinnerText', 0, 500) &&
-        validStringLength('updatedByUid', 1, 128) &&
-        data.updatedAt is timestamp;
-    }
-
-    // Validate /flats/{flatId}/settlements/{settlementId}
-    function isValidSettlement(data) {
-      return hasRequiredFields([
-          'monthKey', 'fromUid', 'fromName', 'toUid', 'toName',
-          'amount', 'method', 'date', 'createdAt'
-        ]) &&
-        hasOnlyAllowedFields([
-          'monthKey', 'fromUid', 'fromName', 'toUid', 'toName',
-          'amount', 'method', 'note', 'date', 'createdAt'
-        ]) &&
-        validStringLength('monthKey', 1, 20) &&
-        validStringLength('fromUid', 1, 128) &&
-        validStringLength('fromName', 1, 100) &&
-        validStringLength('toUid', 1, 128) &&
-        validStringLength('toName', 1, 100) &&
-        data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
-        data.method is string &&
-        data.method in ['cash', 'bkash', 'nagad', 'bank'] &&
-        isValidOptionalString('note', 0, 500) &&
-        data.date is timestamp &&
-        data.createdAt is timestamp;
-    }
-
     // Validate /flats/{flatId}/notifications/{notificationId}
     function isValidNotification(data) {
       return hasRequiredFields([
           'type', 'actorUid', 'actorName',
-          'amount', 'mealCount', 'readByUids', 'createdAt'
+          'amount', 'readByUids', 'createdAt'
         ]) &&
         hasOnlyAllowedFields([
-          'type', 'actorUid', 'actorName', 'targetName',
-          'categoryKey', 'amount', 'mealCount', 'readByUids', 'createdAt'
+          'type', 'actorUid', 'actorName',
+          'categoryKey', 'amount', 'readByUids', 'createdAt'
         ]) &&
         data.type is string &&
-        data.type in ['expense', 'meal', 'settlement', 'member'] &&
+        data.type in ['expense', 'member'] &&
         validStringLength('actorUid', 1, 128) &&
         validStringLength('actorName', 1, 100) &&
-        isValidOptionalString('targetName', 0, 100) &&
         isValidOptionalString('categoryKey', 0, 40) &&
         data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
-        data.mealCount is number && data.mealCount >= 0 && data.mealCount <= 10000 &&
         isValidIdListOrEmpty(data.readByUids, 100) &&
         data.createdAt is timestamp;
     }
@@ -398,39 +273,6 @@ service cloud.firestore {
           isValidExpense(request.resource.data);
         allow update: if flatExists(flatId) &&
           isValidExpense(request.resource.data) &&
-          areImmutableFieldsUnchanged(['createdAt']);
-        allow delete: if flatExists(flatId);
-      }
-
-      // Daily Member Meal Logs
-      match /meals/{mealId} {
-        allow read: if flatExists(flatId);
-        allow create: if flatExists(flatId) &&
-          isValidMeal(request.resource.data);
-        allow update: if flatExists(flatId) &&
-          isValidMeal(request.resource.data) &&
-          areImmutableFieldsUnchanged(['monthKey', 'dateKey', 'memberUid']);
-        allow delete: if flatExists(flatId);
-      }
-
-      // Daily Written Food Logs (breakfast, lunch, dinner)
-      match /foodLogs/{logId} {
-        allow read: if flatExists(flatId);
-        allow create: if flatExists(flatId) &&
-          isValidFoodLog(request.resource.data);
-        allow update: if flatExists(flatId) &&
-          isValidFoodLog(request.resource.data) &&
-          areImmutableFieldsUnchanged(['monthKey', 'dateKey', 'memberUid']);
-        allow delete: if flatExists(flatId);
-      }
-
-      // Roommate Settlements & Payment History
-      match /settlements/{settlementId} {
-        allow read: if flatExists(flatId);
-        allow create: if flatExists(flatId) &&
-          isValidSettlement(request.resource.data);
-        allow update: if flatExists(flatId) &&
-          isValidSettlement(request.resource.data) &&
           areImmutableFieldsUnchanged(['createdAt']);
         allow delete: if flatExists(flatId);
       }

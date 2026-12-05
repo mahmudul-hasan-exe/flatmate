@@ -12,6 +12,7 @@ import '../../core/widgets/minimal_components.dart';
 import '../../core/widgets/minimal_pill.dart';
 import '../../models/flat_models.dart';
 import '../../models/monthly_summary.dart';
+import '../../services/firebase_repository.dart';
 import '../../services/real_time_clock.dart';
 
 // =============================================================================
@@ -380,522 +381,15 @@ class ExpenseDetailSheet extends StatelessWidget {
 }
 
 // =============================================================================
-// 3. Record Settlement Payment Sheet
-// =============================================================================
-
-class AddSettlementSheet extends StatefulWidget {
-  final SuggestedTransfer? suggested;
-
-  const AddSettlementSheet({super.key, this.suggested});
-
-  @override
-  State<AddSettlementSheet> createState() => _AddSettlementSheetState();
-}
-
-class _AddSettlementSheetState extends State<AddSettlementSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _amountCtrl = TextEditingController();
-  final _noteCtrl = TextEditingController();
-
-  String? _fromUid;
-  String? _toUid;
-  PaymentMethod _method = PaymentMethod.bkash;
-  bool _saving = false;
-  bool _noteInitialized = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final ctrl = context.read<FlatMateController>();
-    final members = ctrl.flat?.members ?? const [];
-    if (widget.suggested != null) {
-      _fromUid = widget.suggested!.from.uid;
-      _toUid = widget.suggested!.to.uid;
-      _amountCtrl.text = widget.suggested!.amount.toStringAsFixed(0);
-    } else if (members.length >= 2) {
-      final manager = members.firstWhere(
-        (m) => m.isManager,
-        orElse: () => ctrl.user != null
-            ? members.firstWhere(
-                (m) => m.uid == ctrl.user!.uid,
-                orElse: () => members.first,
-              )
-            : members.first,
-      );
-      _fromUid = manager.uid;
-      final transfers = ctrl.monthlySummary.suggestedTransfers;
-      SuggestedTransfer? matching;
-      for (final tr in transfers) {
-        if (tr.from.uid == manager.uid) {
-          matching = tr;
-          break;
-        }
-      }
-      if (matching != null) {
-        _toUid = matching.to.uid;
-        _amountCtrl.text = matching.amount.toStringAsFixed(0);
-      } else {
-        _toUid = members
-            .firstWhere(
-              (m) => m.uid != _fromUid,
-              orElse: () => members.last,
-            )
-            .uid;
-      }
-    }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_noteInitialized) {
-      final s = context.read<SettingsController>().strings;
-      _noteCtrl.text = s.bazaarReimbursementDefaultNote;
-      _noteInitialized = true;
-    }
-  }
-
-  @override
-  void dispose() {
-    _amountCtrl.dispose();
-    _noteCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit(FlatMateController ctrl, AppStrings s) async {
-    if (!_formKey.currentState!.validate()) return;
-    final members = ctrl.flat?.members ?? const [];
-    if (_fromUid == null || _toUid == null || _fromUid == _toUid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.errSelectDifferentMembers)),
-      );
-      return;
-    }
-    final amount = AppFormatters.parseAmount(_amountCtrl.text);
-    if (amount == null || amount <= 0) return;
-
-    final from = members.firstWhere((m) => m.uid == _fromUid);
-    final to = members.firstWhere((m) => m.uid == _toUid);
-
-    setState(() => _saving = true);
-    try {
-      await ctrl.addSettlement(
-        from: from,
-        to: to,
-        amount: amount,
-        method: _method,
-        note: _noteCtrl.text,
-        date: RealTimeClock.now(),
-      );
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.errOperationFailed)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<SettingsController>().strings;
-    final ctrl = context.watch<FlatMateController>();
-    final palette = context.palette;
-    final members = ctrl.flat?.members ?? const [];
-
-    return MinimalSheetContainer(
-      title: s.addSettlementSheetTitle,
-      child: members.length < 2
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.errNeedTwoMembersSettlement,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 18),
-                PrimaryInkButton(
-                  label: s.closeAction,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            )
-          : Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BentoCard(
-                    backgroundColor: palette.subtle,
-                    showBorder: false,
-                    padding: const EdgeInsets.all(12),
-                    child: Text(
-                      s.settlementBazaarRuleNote,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  MinimalSectionHeader(title: s.payerMemberLabel),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in members)
-                  MinimalPill(
-                    label: m.name,
-                    selected: _fromUid == m.uid,
-                    onTap: () => setState(() => _fromUid = m.uid),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            MinimalSectionHeader(title: s.receiverMemberLabel),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final m in members)
-                  MinimalPill(
-                    label: m.name,
-                    selected: _toUid == m.uid,
-                    onTap: () => setState(() => _toUid = m.uid),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            MinimalSectionHeader(title: s.amountBdtLabel),
-            TextFormField(
-              controller: _amountCtrl,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: Theme.of(context).textTheme.titleLarge,
-              decoration: InputDecoration(
-                hintText: s.amountBdtHint,
-                prefixIcon: Padding(
-                  padding: const EdgeInsets.only(left: 14, right: 8),
-                  child: Text(
-                    s.isBangla ? '৳' : 'BDT',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: palette.secondaryText,
-                        ),
-                  ),
-                ),
-                prefixIconConstraints: const BoxConstraints(
-                  minWidth: 0,
-                  minHeight: 0,
-                ),
-              ),
-              validator: (val) {
-                final parsed = AppFormatters.parseAmount(val ?? '');
-                if (parsed == null || parsed <= 0) return s.errInvalidAmount;
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            MinimalSectionHeader(title: s.paymentMethodLabel),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final method in PaymentMethod.values)
-                  MinimalPill(
-                    label: method.label(s),
-                    selected: _method == method,
-                    onTap: () => setState(() => _method = method),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            MinimalSectionHeader(title: s.noteOptionalLabel),
-            TextFormField(
-              controller: _noteCtrl,
-              decoration: InputDecoration(hintText: s.noteOptionalHint),
-            ),
-            const SizedBox(height: 22),
-            PrimaryInkButton(
-              label: s.saveSettlementBtn,
-              icon: IconlyLight.swap,
-              isLoading: _saving,
-              onPressed: () => _submit(ctrl, s),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// =============================================================================
-// 3B. Out-of-Pocket Bazaar & Manager Reimbursement Sheet
-// =============================================================================
-
-class BazaarReimbursementSheet extends StatefulWidget {
-  const BazaarReimbursementSheet({super.key});
-
-  @override
-  State<BazaarReimbursementSheet> createState() =>
-      _BazaarReimbursementSheetState();
-}
-
-class _BazaarReimbursementSheetState extends State<BazaarReimbursementSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _titleCtrl = TextEditingController();
-  final _amountCtrl = TextEditingController();
-  final _noteCtrl = TextEditingController();
-
-  String? _buyerUid;
-  bool _reimburseNow = true;
-  PaymentMethod _method = PaymentMethod.cash;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final ctrl = context.read<FlatMateController>();
-      final members = ctrl.flat?.members ?? const [];
-      if (ctrl.isManager) {
-        FlatMember? nonManager;
-        for (final m in members) {
-          if (!m.isManager) {
-            nonManager = m;
-            break;
-          }
-        }
-        setState(() {
-          _buyerUid = (nonManager ?? (members.isNotEmpty ? members.first : null))?.uid;
-        });
-      } else {
-        setState(() {
-          _buyerUid = ctrl.user?.uid;
-          _reimburseNow = false;
-        });
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _titleCtrl.dispose();
-    _amountCtrl.dispose();
-    _noteCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit(FlatMateController ctrl, AppStrings s) async {
-    if (!_formKey.currentState!.validate()) return;
-    final amount = AppFormatters.parseAmount(_amountCtrl.text);
-    if (amount == null || amount <= 0) return;
-
-    final flat = ctrl.flat;
-    if (flat == null) return;
-    final targetUid = ctrl.isManager ? _buyerUid : ctrl.user?.uid;
-    final buyer = targetUid != null ? flat.memberById(targetUid) : null;
-    if (buyer == null) return;
-
-    setState(() => _saving = true);
-    try {
-      await ctrl.addOutOfPocketBazaar(
-        buyer: buyer,
-        title: _titleCtrl.text,
-        amount: amount,
-        note: _noteCtrl.text,
-        date: RealTimeClock.now(),
-        reimburseNow: ctrl.isManager && _reimburseNow,
-        method: _method,
-      );
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.errOperationFailed)),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.watch<SettingsController>().strings;
-    final ctrl = context.watch<FlatMateController>();
-    final palette = context.palette;
-    final isBangla = s.isBangla;
-    final members = ctrl.flat?.members ?? const [];
-    final nonManagers = members.where((m) => !m.isManager).toList();
-    final isManager = ctrl.isManager;
-    final availableFund = ctrl.monthlySummary.remainingFoodFund;
-
-    return MinimalSheetContainer(
-      title: isManager
-          ? s.bazaarReimbursementSheetManagerTitle
-          : s.bazaarReimbursementSheetMemberTitle,
-      child: (isManager && nonManagers.isEmpty)
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.errNoOtherMemberForBazaar,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 18),
-                PrimaryInkButton(
-                  label: s.closeAction,
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            )
-          : Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        s.bazaarFundAvailableLabel,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      Text(
-                        AppFormatters.currency(availableFund, isBangla),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ],
-                  ),
-                  Divider(height: 24, color: palette.border),
-                  if (isManager) ...[
-                    MinimalSectionHeader(title: s.whoShoppedOutOfPocketLabel),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final m in nonManagers)
-                          MinimalPill(
-                            label: m.name,
-                            selected: _buyerUid == m.uid,
-                            onTap: () => setState(() => _buyerUid = m.uid),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  MinimalSectionHeader(title: s.whatWasBoughtLabel),
-                  TextFormField(
-                    controller: _titleCtrl,
-                    decoration: InputDecoration(hintText: s.whatWasBoughtHint),
-                    validator: (v) =>
-                        (v ?? '').trim().isEmpty ? s.errRequiredTitle : null,
-                  ),
-                  const SizedBox(height: 16),
-                  MinimalSectionHeader(title: s.amountBdtLabel),
-                  TextFormField(
-                    controller: _amountCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    style: Theme.of(context).textTheme.titleLarge,
-                    decoration: InputDecoration(
-                      hintText: s.amountBdtHint,
-                      prefixIcon: Padding(
-                        padding: const EdgeInsets.only(left: 14, right: 8),
-                        child: Text(
-                          isBangla ? '৳' : 'BDT',
-                          style:
-                              Theme.of(context).textTheme.titleMedium?.copyWith(
-                                    color: palette.secondaryText,
-                                  ),
-                        ),
-                      ),
-                      prefixIconConstraints: const BoxConstraints(
-                        minWidth: 0,
-                        minHeight: 0,
-                      ),
-                    ),
-                    validator: (val) {
-                      final parsed = AppFormatters.parseAmount(val ?? '');
-                      if (parsed == null || parsed <= 0) {
-                        return s.errInvalidAmount;
-                      }
-                      return null;
-                    },
-                  ),
-                  if (isManager) ...[
-                    const SizedBox(height: 16),
-                    MinimalSectionHeader(title: s.reimbursementHandlingLabel),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        MinimalPill(
-                          label: s.reimburseImmediatelyOption,
-                          selected: _reimburseNow,
-                          onTap: () => setState(() => _reimburseNow = true),
-                        ),
-                        MinimalPill(
-                          label: s.keepPendingForLaterOption,
-                          selected: !_reimburseNow,
-                          onTap: () => setState(() => _reimburseNow = false),
-                        ),
-                      ],
-                    ),
-                    if (_reimburseNow) ...[
-                      const SizedBox(height: 16),
-                      MinimalSectionHeader(title: s.paymentMethodLabel),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final method in PaymentMethod.values)
-                            MinimalPill(
-                              label: method.label(s),
-                              selected: _method == method,
-                              onTap: () => setState(() => _method = method),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
-                  const SizedBox(height: 16),
-                  MinimalSectionHeader(title: s.noteOptionalLabel),
-                  TextFormField(
-                    controller: _noteCtrl,
-                    decoration: InputDecoration(hintText: s.noteOptionalHint),
-                  ),
-                  const SizedBox(height: 22),
-                  PrimaryInkButton(
-                    label: !isManager
-                        ? s.submitOwnBazaarClaimBtn
-                        : (_reimburseNow
-                              ? s.saveAndPayNowBtn
-                              : s.savePendingBazaarBtn),
-                    icon: IconlyLight.bag,
-                    isLoading: _saving,
-                    onPressed: () => _submit(ctrl, s),
-                  ),
-                ],
-              ),
-            ),
-    );
-  }
-}
-
-// =============================================================================
 // 4. Individual Member Financial Breakdown Bottom Sheet
 // =============================================================================
 
 class MemberDetailSheet extends StatelessWidget {
   final MemberMonthlySummary summary;
-  final double mealRate;
 
   const MemberDetailSheet({
     super.key,
     required this.summary,
-    required this.mealRate,
   });
 
   static const List<ExpenseCategory> _coreMemberCategories = <ExpenseCategory>[
@@ -1229,11 +723,35 @@ class _AddRoommateSheetState extends State<AddRoommateSheet> {
                   (v ?? '').trim().isEmpty ? s.errRequiredName : null,
             ),
             const SizedBox(height: 16),
-            MinimalSectionHeader(title: s.phoneOptionalLabel),
+            MinimalSectionHeader(title: s.phoneLabel),
             TextFormField(
               controller: _phoneCtrl,
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(hintText: s.phoneHint),
+              validator: (v) {
+                final normalized = AppFormatters.normalizePhone(v ?? '');
+                if (normalized.length < 6) return s.errInvalidPhone;
+                final alreadyMember = (ctrl.flat?.members ?? const [])
+                    .any((m) => AppFormatters.normalizePhone(m.phone) == normalized);
+                if (alreadyMember) return s.errPhoneAlreadyMember;
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+            MinimalSectionHeader(title: s.defaultPasswordLabel),
+            TextFormField(
+              initialValue: FirebaseRepository.defaultMemberPassword,
+              readOnly: true,
+              enableInteractiveSelection: false,
+              style: Theme.of(context).textTheme.titleMedium,
+              decoration: InputDecoration(
+                suffixIcon: Icon(IconlyLight.lock, size: 18),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              s.defaultPasswordNote,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 22),
             PrimaryInkButton(

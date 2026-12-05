@@ -338,232 +338,8 @@ class ExpenseModel {
       };
 }
 
-class MealEntryModel {
-  final String id;
-  final String flatId;
-  final String monthKey;
-  final String dateKey;
-  final DateTime date;
-  final String memberUid;
-  final String memberName;
-  final double breakfast;
-  final double lunch;
-  final double dinner;
-  final double guest;
-  final String updatedByUid;
-  final DateTime updatedAt;
-
-  const MealEntryModel({
-    required this.id,
-    required this.flatId,
-    required this.monthKey,
-    required this.dateKey,
-    required this.date,
-    required this.memberUid,
-    required this.memberName,
-    required this.breakfast,
-    required this.lunch,
-    required this.dinner,
-    this.guest = 0,
-    required this.updatedByUid,
-    required this.updatedAt,
-  });
-
-  double get totalMeals => breakfast + lunch + dinner + guest;
-
-  factory MealEntryModel.fromFirestore(String flatId, DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return MealEntryModel(
-      id: doc.id,
-      flatId: flatId,
-      monthKey: data['monthKey'] as String? ?? AppFormatters.currentMonthKey(),
-      dateKey: data['dateKey'] as String? ?? '',
-      date: _parseTimestamp(data['date']),
-      memberUid: data['memberUid'] as String? ?? '',
-      memberName: data['memberName'] as String? ?? '',
-      breakfast: (data['breakfast'] as num?)?.toDouble() ?? 0,
-      lunch: (data['lunch'] as num?)?.toDouble() ?? 0,
-      dinner: (data['dinner'] as num?)?.toDouble() ?? 0,
-      guest: (data['guest'] as num?)?.toDouble() ?? 0,
-      updatedByUid: data['updatedByUid'] as String? ?? '',
-      updatedAt: _parseTimestamp(data['updatedAt']),
-    );
-  }
-
-  Map<String, dynamic> toMap() => {
-        'monthKey': monthKey,
-        'dateKey': dateKey,
-        'date': Timestamp.fromDate(date),
-        'memberUid': memberUid,
-        'memberName': memberName,
-        'breakfast': breakfast,
-        'lunch': lunch,
-        'dinner': dinner,
-        'guest': guest,
-        'totalMeals': totalMeals,
-        'updatedByUid': updatedByUid,
-        'updatedAt': Timestamp.fromDate(updatedAt),
-      };
-}
-
-class FoodLogModel {
-  final String id;
-  final String flatId;
-  final String monthKey;
-  final String dateKey;
-  final DateTime date;
-  final String memberUid;
-  final String memberName;
-  final String breakfastText;
-  final String lunchText;
-  final String dinnerText;
-  final String updatedByUid;
-  final DateTime updatedAt;
-
-  const FoodLogModel({
-    required this.id,
-    required this.flatId,
-    required this.monthKey,
-    required this.dateKey,
-    required this.date,
-    required this.memberUid,
-    required this.memberName,
-    this.breakfastText = '',
-    this.lunchText = '',
-    this.dinnerText = '',
-    required this.updatedByUid,
-    required this.updatedAt,
-  });
-
-  bool get hasAnyEntry =>
-      breakfastText.trim().isNotEmpty ||
-      lunchText.trim().isNotEmpty ||
-      dinnerText.trim().isNotEmpty;
-
-  factory FoodLogModel.fromFirestore(String flatId, DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return FoodLogModel(
-      id: doc.id,
-      flatId: flatId,
-      monthKey: data['monthKey'] as String? ?? AppFormatters.currentMonthKey(),
-      dateKey: data['dateKey'] as String? ?? '',
-      date: _parseTimestamp(data['date']),
-      memberUid: data['memberUid'] as String? ?? '',
-      memberName: data['memberName'] as String? ?? '',
-      breakfastText: data['breakfastText'] as String? ?? '',
-      lunchText: data['lunchText'] as String? ?? '',
-      dinnerText: data['dinnerText'] as String? ?? '',
-      updatedByUid: data['updatedByUid'] as String? ?? '',
-      updatedAt: _parseTimestamp(data['updatedAt']),
-    );
-  }
-
-  Map<String, dynamic> toMap() => {
-        'monthKey': monthKey,
-        'dateKey': dateKey,
-        'date': Timestamp.fromDate(date),
-        'memberUid': memberUid,
-        'memberName': memberName,
-        'breakfastText': breakfastText.trim(),
-        'lunchText': lunchText.trim(),
-        'dinnerText': dinnerText.trim(),
-        'updatedByUid': updatedByUid,
-        'updatedAt': Timestamp.fromDate(updatedAt),
-      };
-}
-
-enum PaymentMethod {
-  cash,
-  bkash,
-  nagad,
-  bank;
-
-  String label(AppStrings s) {
-    switch (this) {
-      case PaymentMethod.cash:
-        return s.methodCash;
-      case PaymentMethod.bkash:
-        return s.methodBkash;
-      case PaymentMethod.nagad:
-        return s.methodNagad;
-      case PaymentMethod.bank:
-        return s.methodBank;
-    }
-  }
-
-  static PaymentMethod fromKey(String? key) {
-    for (final m in PaymentMethod.values) {
-      if (m.name == key) return m;
-    }
-    return PaymentMethod.cash;
-  }
-}
-
-class SettlementModel {
-  final String id;
-  final String flatId;
-  final String monthKey;
-  final String fromUid;
-  final String fromName;
-  final String toUid;
-  final String toName;
-  final double amount;
-  final PaymentMethod method;
-  final String note;
-  final DateTime date;
-  final DateTime createdAt;
-
-  const SettlementModel({
-    required this.id,
-    required this.flatId,
-    required this.monthKey,
-    required this.fromUid,
-    required this.fromName,
-    required this.toUid,
-    required this.toName,
-    required this.amount,
-    required this.method,
-    this.note = '',
-    required this.date,
-    required this.createdAt,
-  });
-
-  factory SettlementModel.fromFirestore(String flatId, DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>? ?? {};
-    return SettlementModel(
-      id: doc.id,
-      flatId: flatId,
-      monthKey: data['monthKey'] as String? ?? AppFormatters.currentMonthKey(),
-      fromUid: data['fromUid'] as String? ?? '',
-      fromName: data['fromName'] as String? ?? '',
-      toUid: data['toUid'] as String? ?? '',
-      toName: data['toName'] as String? ?? '',
-      amount: (data['amount'] as num?)?.toDouble() ?? 0,
-      method: PaymentMethod.fromKey(data['method'] as String?),
-      note: data['note'] as String? ?? '',
-      date: _parseTimestamp(data['date']),
-      createdAt: _parseTimestamp(data['createdAt']),
-    );
-  }
-
-  Map<String, dynamic> toMap() => {
-        'monthKey': monthKey,
-        'fromUid': fromUid,
-        'fromName': fromName,
-        'toUid': toUid,
-        'toName': toName,
-        'amount': amount,
-        'method': method.name,
-        'note': note,
-        'date': Timestamp.fromDate(date),
-        'createdAt': Timestamp.fromDate(createdAt),
-      };
-}
-
 enum NotificationType {
   expense,
-  meal,
-  settlement,
   member;
 
   static NotificationType fromKey(String? key) {
@@ -574,18 +350,15 @@ enum NotificationType {
   }
 }
 
-/// Semantic notification model that renders strictly in the active language
-/// (Bangla or English) so historical notifications never mix languages.
+/// Semantic notification model that renders strictly in the active language.
 class FlatNotificationModel {
   final String id;
   final String flatId;
   final NotificationType type;
   final String actorUid;
   final String actorName;
-  final String targetName;
   final String categoryKey;
   final double amount;
-  final double mealCount;
   final List<String> readByUids;
   final DateTime createdAt;
 
@@ -595,10 +368,8 @@ class FlatNotificationModel {
     required this.type,
     required this.actorUid,
     required this.actorName,
-    this.targetName = '',
     this.categoryKey = '',
     this.amount = 0,
-    this.mealCount = 0,
     required this.readByUids,
     required this.createdAt,
   });
@@ -610,10 +381,6 @@ class FlatNotificationModel {
       case NotificationType.expense:
         final cat = ExpenseCategory.fromKey(categoryKey).label(s);
         return s.isBangla ? 'নতুন খরচ: $cat' : 'New expense: $cat';
-      case NotificationType.meal:
-        return s.isBangla ? 'মিল হিসাব হালনাগাদ' : 'Daily meals updated';
-      case NotificationType.settlement:
-        return s.isBangla ? 'বকেয়া পরিশোধ রেকর্ড' : 'Settlement recorded';
       case NotificationType.member:
         return s.isBangla ? 'নতুন সদস্য যুক্ত হয়েছেন' : 'New flatmate joined';
     }
@@ -631,20 +398,6 @@ class FlatNotificationModel {
         return s.isBangla
             ? '$actorName পরিশোধ করেছেন $amt'
             : '$actorName paid $amt';
-      case NotificationType.meal:
-        if (mealCount <= 0) {
-          return s.isBangla
-              ? '$actorName দৈনিক খাবারের তথ্য সংরক্ষণ করেছেন'
-              : '$actorName logged daily food details';
-        }
-        final m = AppFormatters.meals(mealCount, s.isBangla);
-        return s.isBangla
-            ? '$actorName মোট $m সংরক্ষণ করেছেন'
-            : '$actorName logged $m';
-      case NotificationType.settlement:
-        return s.isBangla
-            ? '$actorName → $targetName: $amt পরিশোধিত'
-            : '$actorName paid $amt to $targetName';
       case NotificationType.member:
         return s.isBangla
             ? '$actorName ফ্ল্যাটে যুক্ত হয়েছেন'
@@ -656,10 +409,6 @@ class FlatNotificationModel {
     switch (type) {
       case NotificationType.expense:
         return IconlyLight.wallet;
-      case NotificationType.meal:
-        return IconlyLight.bag;
-      case NotificationType.settlement:
-        return IconlyLight.swap;
       case NotificationType.member:
         return IconlyLight.add_user;
     }
@@ -677,10 +426,8 @@ class FlatNotificationModel {
       type: NotificationType.fromKey(data['type'] as String?),
       actorUid: data['actorUid'] as String? ?? '',
       actorName: data['actorName'] as String? ?? '',
-      targetName: data['targetName'] as String? ?? '',
       categoryKey: data['categoryKey'] as String? ?? '',
       amount: (data['amount'] as num?)?.toDouble() ?? 0,
-      mealCount: (data['mealCount'] as num?)?.toDouble() ?? 0,
       readByUids: rawRead.map((e) => '$e').toList(),
       createdAt: _parseTimestamp(data['createdAt']),
     );
@@ -690,10 +437,8 @@ class FlatNotificationModel {
         'type': type.name,
         'actorUid': actorUid,
         'actorName': actorName,
-        'targetName': targetName,
         'categoryKey': categoryKey,
         'amount': amount,
-        'mealCount': mealCount,
         'readByUids': readByUids,
         'createdAt': Timestamp.fromDate(createdAt),
       };

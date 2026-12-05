@@ -6,16 +6,12 @@ import '../core/l10n/app_strings.dart';
 class SettingsController extends ChangeNotifier {
   static const _kThemeMode = 'flatmate_theme';
   static const _kNotifExpense = 'flatmate_notif_expense';
-  static const _kNotifMeal = 'flatmate_notif_meal';
-  static const _kNotifSettlement = 'flatmate_notif_settlement';
   static const _kNotifReport = 'flatmate_notif_report';
 
   final AppLanguage _language = AppLanguage.bn;
   ThemeMode _themeMode = ThemeMode.light; // Default theme: Light Mode (#FAFAFA)
 
   bool _expenseAlerts = true;
-  bool _mealReminders = true;
-  bool _settlementAlerts = true;
   bool _monthlyReportAlerts = true;
 
   AppLanguage get language => _language;
@@ -25,8 +21,6 @@ class SettingsController extends ChangeNotifier {
   bool get isDarkMode => _themeMode == ThemeMode.dark;
 
   bool get expenseAlerts => _expenseAlerts;
-  bool get mealReminders => _mealReminders;
-  bool get settlementAlerts => _settlementAlerts;
   bool get monthlyReportAlerts => _monthlyReportAlerts;
 
   Future<void> load() async {
@@ -40,8 +34,6 @@ class SettingsController extends ChangeNotifier {
     }
 
     _expenseAlerts = prefs.getBool(_kNotifExpense) ?? true;
-    _mealReminders = prefs.getBool(_kNotifMeal) ?? true;
-    _settlementAlerts = prefs.getBool(_kNotifSettlement) ?? true;
     _monthlyReportAlerts = prefs.getBool(_kNotifReport) ?? true;
     notifyListeners();
   }
@@ -60,20 +52,6 @@ class SettingsController extends ChangeNotifier {
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kNotifExpense, value);
-  }
-
-  Future<void> setMealReminders(bool value) async {
-    _mealReminders = value;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kNotifMeal, value);
-  }
-
-  Future<void> setSettlementAlerts(bool value) async {
-    _settlementAlerts = value;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kNotifSettlement, value);
   }
 
   Future<void> setMonthlyReportAlerts(bool value) async {

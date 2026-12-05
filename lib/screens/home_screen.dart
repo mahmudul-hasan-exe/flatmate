@@ -90,29 +90,18 @@ class HomeScreen extends StatelessWidget {
                       horizontal: 6,
                       vertical: 2,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          IconlyLight.user,
-                          size: 14,
-                          color: palette.primaryText,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          AppFormatters.membersCount(
-                            flat.members.length,
-                            isBangla,
+                    child: Text(
+                      AppFormatters.membersCount(
+                        flat.members.length,
+                        isBangla,
+                      ),
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(
+                            color: palette.primaryText,
+                            fontWeight: FontWeight.w600,
                           ),
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelSmall
-                              ?.copyWith(
-                                color: palette.primaryText,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                      ],
                     ),
                   ),
                 ),
@@ -348,7 +337,6 @@ class _OverviewBody extends StatelessWidget {
                       context: context,
                       builder: (_) => MemberDetailSheet(
                         summary: mySummary!,
-                        mealRate: summary.mealRate,
                       ),
                     )
                 : null,
@@ -715,7 +703,6 @@ class _MembersCatalogGrid extends StatelessWidget {
                 context: context,
                 builder: (_) => MemberDetailSheet(
                   summary: ms,
-                  mealRate: summary.mealRate,
                 ),
               ),
               child: Column(

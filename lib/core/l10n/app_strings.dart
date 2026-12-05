@@ -451,6 +451,14 @@ class AppStrings {
   String get addOfflineMemberBtn => _t('সদস্য যোগ করুন', 'Add Roommate');
   String get addMemberSheetTitle =>
       _t('নতুন রুমমেট যোগ করুন', 'Add Flat Member');
+  String get defaultPasswordLabel =>
+      _t('ডিফল্ট পাসওয়ার্ড', 'Default Password');
+  String get defaultPasswordNote => _t(
+        'সদস্য তার মোবাইল নম্বর ও এই পাসওয়ার্ড দিয়ে লগইন করতে পারবেন।',
+        'The member can sign in with their mobile number and this password.',
+      );
+  String get errPhoneAlreadyMember =>
+      _t('এই নম্বরের সদস্য আগেই যুক্ত আছেন', 'This number is already a member');
   String get memberSummaryPaid => _t('মোট জমা / খরচ করেছেন', 'Total Paid');
   String get memberSummaryMealCost =>
       _t('মাসিক মিল খরচ', 'Monthly Meal Cost');

@@ -12,6 +12,7 @@ import 'package:flatmate/models/monthly_summary.dart';
 import 'package:flatmate/screens/sheets/flatmate_sheets.dart';
 import 'package:flatmate/screens/widgets/category_totals_card.dart';
 import 'package:flatmate/screens/widgets/food_fund_tracker_card.dart';
+import 'package:flatmate/services/firebase_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -145,8 +146,8 @@ void main() {
     });
   });
 
-  group('Monthly Meal Rate & Settlement Engine', () {
-    test('Calculates exact meal rate, member shares, and settlements', () {
+  group('Monthly Summary & Financial Engine', () {
+    test('Calculates monthly flat spend, category totals, and member spend', () {
       final now = DateTime(2026, 12, 3);
       final members = [
         FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
@@ -182,69 +183,28 @@ void main() {
         ),
       ];
 
-      final meals = [
-        MealEntryModel(
-          id: 'm1',
-          flatId: 'f1',
-          monthKey: '2026-12',
-          dateKey: '2026-12-03',
-          date: now,
-          memberUid: 'u1',
-          memberName: 'Tanvir',
-          breakfast: 1,
-          lunch: 9,
-          dinner: 10,
-          updatedByUid: 'u1',
-          updatedAt: now,
-        ),
-        MealEntryModel(
-          id: 'm2',
-          flatId: 'f1',
-          monthKey: '2026-12',
-          dateKey: '2026-12-03',
-          date: now,
-          memberUid: 'u2',
-          memberName: 'Rafi',
-          breakfast: 0,
-          lunch: 5,
-          dinner: 5,
-          updatedByUid: 'u1',
-          updatedAt: now,
-        ),
-      ];
-
       final summary = MonthlySummary.calculate(
         monthKey: '2026-12',
         members: members,
         expenses: expenses,
-        meals: meals,
-        settlements: const [],
       );
 
       expect(summary.totalGroceryCost, 3000);
-      expect(summary.totalMonthlyMeals, 30);
-      expect(summary.mealRate, 100);
+      expect(summary.totalRentAndBills, 20000);
+      expect(summary.totalMonthlySpend, 23000);
 
       final u1 = summary.forMember('u1')!;
-      expect(u1.mealCost, 2000);
-      expect(u1.billShare, 20000);
+      expect(u1.rentPaid, 20000);
       expect(u1.groceryPaid, 0);
-      expect(u1.netBalance, -2000);
+      expect(u1.totalUserSpend, 20000);
 
       final u2 = summary.forMember('u2')!;
-      expect(u2.mealCost, 1000);
-      expect(u2.billShare, 0);
+      expect(u2.rentPaid, 0);
       expect(u2.groceryPaid, 3000);
-      expect(u2.netBalance, 2000);
-
-      expect(summary.suggestedTransfers.length, 1);
-      expect(summary.suggestedTransfers.first.from.uid, 'u1');
-      expect(summary.suggestedTransfers.first.to.uid, 'u2');
-      expect(summary.suggestedTransfers.first.amount, 2000);
+      expect(u2.totalUserSpend, 0);
     });
 
-    test('Does not split personal bill payments into artificial flatmate debt',
-        () {
+    test('Separates food fund deposits from utility bill totals', () {
       final now = DateTime(2026, 12, 3);
       final members = [
         FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
@@ -284,64 +244,43 @@ void main() {
         monthKey: '2026-12',
         members: members,
         expenses: expenses,
-        meals: const [],
-        settlements: const [],
       );
 
       expect(summary.totalFoodMoneyPaid, 3000);
-      expect(summary.totalMonthlyMeals, 0);
-      expect(summary.forMember('u1')!.billShare, 780);
-      expect(summary.forMember('u1')!.netBalance, 0);
-      expect(summary.forMember('u2')!.netBalance, 0);
-      expect(summary.suggestedTransfers, isEmpty);
-
-      final log = FoodLogModel(
-        id: '2026-12-03_u1',
-        flatId: 'f1',
-        monthKey: '2026-12',
-        dateKey: '2026-12-03',
-        date: now,
-        memberUid: 'u1',
-        memberName: 'Tanvir',
-        breakfastText: 'Ruti and egg',
-        updatedByUid: 'u1',
-        updatedAt: now,
-      );
-      expect(log.hasAnyEntry, isTrue);
-      expect(log.toMap()['breakfastText'], 'Ruti and egg');
+      expect(summary.totalRentAndBills, 780);
+      expect(summary.forMember('u1')!.otherBillsPaid, 780);
+      expect(summary.forMember('u2')!.foodMoneyPaid, 3000);
     });
 
-    test('FlatNotificationModel formats meal and food log bodies in Bangla', () {
+    test('FlatNotificationModel formats expense and member bodies in Bangla', () {
       const s = AppStrings(AppLanguage.bn);
       final now = DateTime(2026, 12, 3, 20, 0);
 
-      final foodLogNotif = FlatNotificationModel(
+      final expNotif = FlatNotificationModel(
         id: 'n1',
         flatId: 'f1',
-        type: NotificationType.meal,
+        type: NotificationType.expense,
         actorUid: 'u1',
         actorName: 'তানভীর',
+        categoryKey: ExpenseCategory.grocery.name,
+        amount: 1200,
         readByUids: const ['u1'],
         createdAt: now,
       );
-      expect(foodLogNotif.isUnreadFor('u1'), isFalse);
-      expect(foodLogNotif.isUnreadFor('u2'), isTrue);
-      expect(
-        foodLogNotif.body(s),
-        'তানভীর দৈনিক খাবারের তথ্য সংরক্ষণ করেছেন',
-      );
+      expect(expNotif.isUnreadFor('u1'), isFalse);
+      expect(expNotif.isUnreadFor('u2'), isTrue);
+      expect(expNotif.body(s), 'তানভীর বাজার করেছেন ৳ ১,২০০');
 
-      final mealNotif = FlatNotificationModel(
+      final memberNotif = FlatNotificationModel(
         id: 'n2',
         flatId: 'f1',
-        type: NotificationType.meal,
-        actorUid: 'u1',
-        actorName: 'তানভীর',
-        mealCount: 4,
-        readByUids: const ['u1'],
+        type: NotificationType.member,
+        actorUid: 'u2',
+        actorName: 'রাফি',
+        readByUids: const ['u2'],
         createdAt: now,
       );
-      expect(mealNotif.body(s), 'তানভীর মোট ৪ মিল সংরক্ষণ করেছেন');
+      expect(memberNotif.body(s), 'রাফি ফ্ল্যাটে যুক্ত হয়েছেন');
     });
 
     testWidgets('MinimalAppBar hides notification count numbers', (
@@ -470,8 +409,6 @@ void main() {
         monthKey: '2026-12',
         members: members,
         expenses: expenses,
-        meals: const [],
-        settlements: const [],
       );
 
       expect(summary.totalFoodMoneyPaid, 6000);
@@ -484,8 +421,6 @@ void main() {
       expect(summary.forMember('u1')!.groceryPaid, 2200);
       expect(summary.forMember('u2')!.foodMoneyPaid, 3000);
       expect(summary.forMember('u2')!.groceryPaid, 0);
-      expect(summary.forMember('u1')!.netBalance, 0);
-      expect(summary.forMember('u2')!.netBalance, 0);
     });
 
     testWidgets('FoodFundTrackerCard renders collected, spent, remaining and member payments', (
@@ -539,8 +474,6 @@ void main() {
             createdAt: now,
           ),
         ],
-        meals: const [],
-        settlements: const [],
       );
 
       await tester.pumpWidget(
@@ -633,8 +566,6 @@ void main() {
             createdAt: now,
           ),
         ],
-        meals: const [],
-        settlements: const [],
       );
 
       await tester.pumpWidget(
@@ -771,8 +702,6 @@ void main() {
             createdAt: now,
           ),
         ],
-        meals: const [],
-        settlements: const [],
       );
       final ms = summary.forMember('u1')!;
       expect(ms.rentPaid, 8000);
@@ -791,7 +720,6 @@ void main() {
               body: SingleChildScrollView(
                 child: MemberDetailSheet(
                   summary: ms,
-                  mealRate: summary.mealRate,
                 ),
               ),
             ),
@@ -894,8 +822,6 @@ void main() {
             createdAt: now,
           ),
         ],
-        meals: const [],
-        settlements: const [],
       );
 
       await tester.pumpWidget(
@@ -921,159 +847,9 @@ void main() {
       expect(find.text('ভাড়া ও বিল'), findsNothing);
     });
 
-    test('Manager reimburses non-manager member who shops bazaar out of pocket',
-        () {
-      final now = DateTime(2026, 12, 3);
-      final members = [
-        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
-        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
-      ];
-
-      final expenses = [
-        ExpenseModel(
-          id: 'bz1',
-          flatId: 'f1',
-          monthKey: '2026-12',
-          title: 'মাছ ও সবজি বাজার',
-          category: ExpenseCategory.grocery,
-          amount: 1200,
-          paidByUid: 'u2',
-          paidByName: 'Rafi',
-          splitAmongUids: const ['u2'],
-          date: now,
-          createdAt: now,
-        ),
-      ];
-
-      final pending = MonthlySummary.calculate(
-        monthKey: '2026-12',
-        members: members,
-        expenses: expenses,
-        meals: const [],
-        settlements: const [],
-      );
-      expect(pending.suggestedTransfers.length, 1);
-      expect(pending.suggestedTransfers.first.from.uid, 'u1');
-      expect(pending.suggestedTransfers.first.to.uid, 'u2');
-      expect(pending.suggestedTransfers.first.amount, 1200);
-
-      final settled = MonthlySummary.calculate(
-        monthKey: '2026-12',
-        members: members,
-        expenses: expenses,
-        meals: const [],
-        settlements: [
-          SettlementModel(
-            id: 's1',
-            flatId: 'f1',
-            monthKey: '2026-12',
-            fromUid: 'u1',
-            fromName: 'Tanvir',
-            toUid: 'u2',
-            toName: 'Rafi',
-            amount: 1200,
-            method: PaymentMethod.cash,
-            date: now,
-            createdAt: now,
-          ),
-        ],
-      );
-      expect(settled.suggestedTransfers, isEmpty);
-      expect(settled.forMember('u1')!.netBalance, 0);
-      expect(settled.forMember('u2')!.netBalance, 0);
-      expect(settled.bazaarReimbursements.length, 1);
-      expect(settled.bazaarReimbursements.first.isSettled, isTrue);
-      expect(settled.bazaarReimbursements.first.pendingAmount, 0);
-      expect(settled.bazaarReimbursements.first.reimbursedAmount, 1200);
-    });
-
-    test('Tracks partial and full out-of-pocket bazaar reimbursements from food fund',
-        () {
-      final now = DateTime(2026, 12, 4);
-      final members = [
-        FlatMember(uid: 'u1', name: 'Tanvir', isManager: true, joinedAt: now),
-        FlatMember(uid: 'u2', name: 'Rafi', joinedAt: now),
-        FlatMember(uid: 'u3', name: 'Sakib', joinedAt: now),
-      ];
-
-      final expenses = [
-        ExpenseModel(
-          id: 'fm1',
-          flatId: 'f1',
-          monthKey: '2026-12',
-          title: 'খাবারের টাকা পরিশোধ',
-          category: ExpenseCategory.foodMoney,
-          amount: 9000,
-          paidByUid: 'u1',
-          paidByName: 'Tanvir',
-          splitAmongUids: const ['u1', 'u2', 'u3'],
-          date: now,
-          createdAt: now,
-        ),
-        ExpenseModel(
-          id: 'bz_mgr',
-          flatId: 'f1',
-          monthKey: '2026-12',
-          title: 'চাল ও তেল',
-          category: ExpenseCategory.grocery,
-          amount: 2000,
-          paidByUid: 'u1',
-          paidByName: 'Tanvir',
-          splitAmongUids: const ['u1', 'u2', 'u3'],
-          date: now,
-          createdAt: now,
-        ),
-        ExpenseModel(
-          id: 'bz_rafi',
-          flatId: 'f1',
-          monthKey: '2026-12',
-          title: 'মাছ ও সবজি বাজার',
-          category: ExpenseCategory.grocery,
-          amount: 850,
-          paidByUid: 'u2',
-          paidByName: 'Rafi',
-          splitAmongUids: const ['u1', 'u2', 'u3'],
-          date: now,
-          createdAt: now,
-        ),
-      ];
-
-      final partial = MonthlySummary.calculate(
-        monthKey: '2026-12',
-        members: members,
-        expenses: expenses,
-        meals: const [],
-        settlements: [
-          SettlementModel(
-            id: 's_part',
-            flatId: 'f1',
-            monthKey: '2026-12',
-            fromUid: 'u1',
-            fromName: 'Tanvir',
-            toUid: 'u2',
-            toName: 'Rafi',
-            amount: 350,
-            method: PaymentMethod.cash,
-            date: now,
-            createdAt: now,
-          ),
-        ],
-      );
-
-      expect(partial.totalFoodMoneyPaid, 9000);
-      expect(partial.totalGroceryCost, 2850);
-      expect(partial.remainingFoodFund, 6150);
-      expect(partial.bazaarReimbursements.length, 1);
-      expect(partial.bazaarReimbursements.first.buyer.uid, 'u2');
-      expect(partial.bazaarReimbursements.first.bazaarSpent, 850);
-      expect(partial.bazaarReimbursements.first.reimbursedAmount, 350);
-      expect(partial.bazaarReimbursements.first.pendingAmount, 500);
-      expect(partial.bazaarReimbursements.first.isSettled, isFalse);
-      expect(partial.totalPendingBazaarReimbursement, 500);
-    });
-
     test('Notification switches turn alerts OFF and back ON accurately',
         () async {
+      expect(FirebaseRepository.defaultMemberPassword, '12345678');
       SharedPreferences.setMockInitialValues({});
       final settings = SettingsController();
       await settings.load();
@@ -1090,17 +866,6 @@ void main() {
         readByUids: const ['u1'],
         createdAt: now,
       );
-      final settlementNotif = FlatNotificationModel(
-        id: 'set_1',
-        flatId: 'f1',
-        type: NotificationType.settlement,
-        actorUid: 'u1',
-        actorName: 'Tanvir',
-        targetName: 'Rafi',
-        amount: 1200,
-        readByUids: const ['u1'],
-        createdAt: now,
-      );
       final memberNotif = FlatNotificationModel(
         id: 'mem_1',
         flatId: 'f1',
@@ -1113,26 +878,9 @@ void main() {
 
       // Default: all switches are ON
       expect(settings.expenseAlerts, isTrue);
-      expect(settings.settlementAlerts, isTrue);
       expect(settings.monthlyReportAlerts, isTrue);
       expect(
         FlatMateController.isNotificationEnabled(expenseNotif, settings),
-        isTrue,
-      );
-      expect(
-        FlatMateController.isNotificationEnabled(settlementNotif, settings),
-        isTrue,
-      );
-
-      // Turn OFF expense notifications -> blocks expense, keeps settlement & member
-      await settings.setExpenseAlerts(false);
-      expect(settings.expenseAlerts, isFalse);
-      expect(
-        FlatMateController.isNotificationEnabled(expenseNotif, settings),
-        isFalse,
-      );
-      expect(
-        FlatMateController.isNotificationEnabled(settlementNotif, settings),
         isTrue,
       );
       expect(
@@ -1140,32 +888,33 @@ void main() {
         isTrue,
       );
 
-      // Turn OFF settlement & monthly report notifications
-      await settings.setSettlementAlerts(false);
-      await settings.setMonthlyReportAlerts(false);
+      // Turn OFF expense notifications -> blocks expense, keeps member
+      await settings.setExpenseAlerts(false);
+      expect(settings.expenseAlerts, isFalse);
       expect(
-        FlatMateController.isNotificationEnabled(settlementNotif, settings),
+        FlatMateController.isNotificationEnabled(expenseNotif, settings),
         isFalse,
       );
+      expect(
+        FlatMateController.isNotificationEnabled(memberNotif, settings),
+        isTrue,
+      );
+
+      // Turn OFF monthly report notifications
+      await settings.setMonthlyReportAlerts(false);
       expect(settings.monthlyReportAlerts, isFalse);
 
       // Reload from SharedPreferences to verify persistence of OFF states
       final reloadedOff = SettingsController();
       await reloadedOff.load();
       expect(reloadedOff.expenseAlerts, isFalse);
-      expect(reloadedOff.settlementAlerts, isFalse);
       expect(reloadedOff.monthlyReportAlerts, isFalse);
 
       // Turn switches back ON -> notifications resume immediately and persist
       await settings.setExpenseAlerts(true);
-      await settings.setSettlementAlerts(true);
       await settings.setMonthlyReportAlerts(true);
       expect(
         FlatMateController.isNotificationEnabled(expenseNotif, settings),
-        isTrue,
-      );
-      expect(
-        FlatMateController.isNotificationEnabled(settlementNotif, settings),
         isTrue,
       );
       expect(settings.monthlyReportAlerts, isTrue);
@@ -1173,7 +922,6 @@ void main() {
       final reloadedOn = SettingsController();
       await reloadedOn.load();
       expect(reloadedOn.expenseAlerts, isTrue);
-      expect(reloadedOn.settlementAlerts, isTrue);
       expect(reloadedOn.monthlyReportAlerts, isTrue);
     });
   });

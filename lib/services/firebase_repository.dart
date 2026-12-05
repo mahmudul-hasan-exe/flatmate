@@ -443,6 +443,9 @@ class FirebaseRepository {
     return FlatModel.fromFirestore(refreshed);
   }
 
+  /// Default login password assigned to members added by the manager.
+  static const String defaultMemberPassword = '12345678';
+
   Future<void> addRoommateToFlat({
     required FlatModel flat,
     required String name,
@@ -450,12 +453,36 @@ class FirebaseRepository {
     required AppUser actor,
   }) async {
     final normalizedPhone = AppFormatters.normalizePhone(phone);
-    final savedPhone =
-        normalizedPhone.isNotEmpty ? normalizedPhone : phone.trim();
-    final existingUser = await _findUserByPhone(normalizedPhone);
+    if (normalizedPhone.length < 6) {
+      throw const FlatAuthException('invalid-phone');
+    }
+    final savedPhone = normalizedPhone;
+    var existingUser = await _findUserByPhone(normalizedPhone);
 
-    final memberUid = existingUser?.uid ??
-        'member_${RealTimeClock.now().millisecondsSinceEpoch}';
+    // Create a login account with the default password so the member can
+    // sign in using their mobile number.
+    if (existingUser == null) {
+      final now = RealTimeClock.now();
+      final trimmedName = name.trim();
+      await _users.doc(normalizedPhone).set({
+        'name': trimmedName,
+        'phone': normalizedPhone,
+        'password': defaultMemberPassword,
+        'isManager': false,
+        'activeFlatId': flat.id,
+        'createdAt': Timestamp.fromDate(now),
+      });
+      existingUser = AppUser(
+        uid: normalizedPhone,
+        name: trimmedName,
+        phone: normalizedPhone,
+        isManager: false,
+        activeFlatId: flat.id,
+        createdAt: now,
+      );
+    }
+
+    final memberUid = existingUser.uid;
 
     final alreadyInFlat = flat.memberIds.contains(memberUid) ||
         (normalizedPhone.length >= 6 &&
@@ -468,7 +495,7 @@ class FirebaseRepository {
         uid: memberUid,
         name: name.trim(),
         phone: savedPhone,
-        isManager: existingUser?.isManager ?? false,
+        isManager: existingUser.isManager,
         joinedAt: RealTimeClock.now(),
       );
       final updatedMembers = [...flat.members, newMember];
@@ -487,14 +514,12 @@ class FirebaseRepository {
       );
     }
 
-    if (existingUser != null) {
-      try {
-        await _users.doc(existingUser.uid).set(
-          {'activeFlatId': flat.id},
-          SetOptions(merge: true),
-        );
-      } catch (_) {}
-    }
+    try {
+      await _users.doc(existingUser.uid).set(
+        {'activeFlatId': flat.id},
+        SetOptions(merge: true),
+      );
+    } catch (_) {}
   }
 
   /// Resolves the flat a user belongs to via activeFlatId, memberIds, or
@@ -700,24 +725,6 @@ class FirebaseRepository {
       }
     }
 
-    final settlementsSnap = await flatDoc.collection('settlements').get();
-    for (final doc in settlementsSnap.docs) {
-      final data = doc.data();
-      final updates = <String, dynamic>{};
-      if (data['fromUid'] == oldUid) {
-        updates['fromUid'] = newUid;
-        updates['fromName'] = newName;
-      }
-      if (data['toUid'] == oldUid) {
-        updates['toUid'] = newUid;
-        updates['toName'] = newName;
-      }
-      if (updates.isNotEmpty) {
-        batch.update(doc.reference, updates);
-        hasWrites = true;
-      }
-    }
-
     if (hasWrites) {
       await batch.commit();
     }
@@ -818,128 +825,6 @@ class FirebaseRepository {
   // ---------------------------------------------------------------------------
   // Daily Meals
   // ---------------------------------------------------------------------------
-
-  Stream<List<MealEntryModel>> watchMeals(String flatId) {
-    return _flats.doc(flatId).collection('meals').snapshots().map((snap) {
-      final list = snap.docs
-          .map((d) => MealEntryModel.fromFirestore(flatId, d))
-          .toList();
-      list.sort((a, b) => b.date.compareTo(a.date));
-      return list;
-    });
-  }
-
-  Stream<List<FoodLogModel>> watchFoodLogs(String flatId) {
-    return _flats.doc(flatId).collection('foodLogs').snapshots().map((snap) {
-      final list = snap.docs
-          .map((d) => FoodLogModel.fromFirestore(flatId, d))
-          .toList();
-      list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-      return list;
-    });
-  }
-
-  Future<void> saveFoodLog({
-    required String flatId,
-    required FoodLogModel log,
-    AppUser? actor,
-    bool createNotification = false,
-  }) async {
-    final docId = '${log.dateKey}_${log.memberUid}';
-    await _flats
-        .doc(flatId)
-        .collection('foodLogs')
-        .doc(docId)
-        .set(log.toMap());
-    if (createNotification && actor != null && log.hasAnyEntry) {
-      await _addNotification(
-        flatId: flatId,
-        type: NotificationType.meal,
-        actorUid: actor.uid,
-        actorName: actor.name,
-      );
-    }
-  }
-
-  Future<void> saveDailyMealsBatch({
-    required String flatId,
-    required List<MealEntryModel> entries,
-    required AppUser actor,
-    required bool createNotification,
-  }) async {
-    final batch = _db.batch();
-    var totalLogged = 0.0;
-    for (final entry in entries) {
-      final docId = '${entry.dateKey}_${entry.memberUid}';
-      final ref = _flats.doc(flatId).collection('meals').doc(docId);
-      batch.set(ref, entry.toMap());
-      totalLogged += entry.totalMeals;
-    }
-    await batch.commit();
-
-    if (createNotification && totalLogged > 0) {
-      await _addNotification(
-        flatId: flatId,
-        type: NotificationType.meal,
-        actorUid: actor.uid,
-        actorName: actor.name,
-        mealCount: totalLogged,
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Settlements & Payment History
-  // ---------------------------------------------------------------------------
-
-  Stream<List<SettlementModel>> watchSettlements(String flatId) {
-    return _flats
-        .doc(flatId)
-        .collection('settlements')
-        .snapshots()
-        .map((snap) {
-      final list = snap.docs
-          .map((d) => SettlementModel.fromFirestore(flatId, d))
-          .toList();
-      list.sort((a, b) => b.date.compareTo(a.date));
-      return list;
-    });
-  }
-
-  Future<void> addSettlement({
-    required String flatId,
-    required SettlementModel settlement,
-    required bool createNotification,
-  }) async {
-    await _flats
-        .doc(flatId)
-        .collection('settlements')
-        .add(settlement.toMap());
-
-    if (createNotification) {
-      await _addNotification(
-        flatId: flatId,
-        type: NotificationType.settlement,
-        actorUid: settlement.fromUid,
-        actorName: settlement.fromName,
-        targetName: settlement.toName,
-        amount: settlement.amount,
-      );
-    }
-  }
-
-  Future<void> deleteSettlement({
-    required String flatId,
-    required String settlementId,
-  }) async {
-    await _flats
-        .doc(flatId)
-        .collection('settlements')
-        .doc(settlementId)
-        .delete();
-  }
-
-  // ---------------------------------------------------------------------------
   // Notifications
   // ---------------------------------------------------------------------------
 
@@ -1014,10 +899,8 @@ class FirebaseRepository {
     required NotificationType type,
     required String actorUid,
     required String actorName,
-    String targetName = '',
     String categoryKey = '',
     double amount = 0,
-    double mealCount = 0,
   }) async {
     final notif = FlatNotificationModel(
       id: '',
@@ -1025,10 +908,8 @@ class FirebaseRepository {
       type: type,
       actorUid: actorUid,
       actorName: actorName,
-      targetName: targetName,
       categoryKey: categoryKey,
       amount: amount,
-      mealCount: mealCount,
       readByUids: [actorUid],
       createdAt: RealTimeClock.now(),
     );

@@ -287,13 +287,6 @@ class SettingsScreen extends StatelessWidget {
               ),
               const IndentedHairlineDivider(indent: 48),
               _SettingsSwitchTile(
-                icon: IconlyLight.swap,
-                label: s.prefSettlementAlerts,
-                value: settings.settlementAlerts,
-                onChanged: settings.setSettlementAlerts,
-              ),
-              const IndentedHairlineDivider(indent: 48),
-              _SettingsSwitchTile(
                 icon: IconlyLight.document,
                 label: s.prefMonthlyReport,
                 value: settings.monthlyReportAlerts,

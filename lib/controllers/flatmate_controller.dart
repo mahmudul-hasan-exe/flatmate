@@ -28,9 +28,6 @@ class FlatMateController extends ChangeNotifier {
   StreamSubscription<List<AppUser>>? _allUsersSub;
   StreamSubscription<FlatModel?>? _flatSub;
   StreamSubscription<List<ExpenseModel>>? _expensesSub;
-  StreamSubscription<List<MealEntryModel>>? _mealsSub;
-  StreamSubscription<List<FoodLogModel>>? _foodLogsSub;
-  StreamSubscription<List<SettlementModel>>? _settlementsSub;
   StreamSubscription<List<FlatNotificationModel>>? _notifsSub;
   StreamSubscription<List<ConnectivityResult>>? _connSub;
 
@@ -48,9 +45,6 @@ class FlatMateController extends ChangeNotifier {
 
   List<AppUser> _registeredUsers = const [];
   List<ExpenseModel> _allExpenses = const [];
-  List<MealEntryModel> _allMeals = const [];
-  List<FoodLogModel> _allFoodLogs = const [];
-  List<SettlementModel> _allSettlements = const [];
   List<FlatNotificationModel> _notifications = const [];
   DateTime _notifWatchStartedAt = RealTimeClock.now();
   final Set<String> _inFlightNotifiedIds = <String>{};
@@ -59,7 +53,6 @@ class FlatMateController extends ChangeNotifier {
   final Map<String, Set<String>> _pendingPruneDocIds = <String, Set<String>>{};
   Future<void> _notifDispatchChain = Future<void>.value();
   bool _lastExpenseAlerts = true;
-  bool _lastSettlementAlerts = true;
   bool _lastMonthlyReportAlerts = true;
 
   FlatMateController({
@@ -129,16 +122,6 @@ class FlatMateController extends ChangeNotifier {
       .where((e) => e.monthKey == _selectedMonthKey)
       .toList();
 
-  List<MealEntryModel> get monthMeals =>
-      _allMeals.where((m) => m.monthKey == _selectedMonthKey).toList();
-
-  List<FoodLogModel> get monthFoodLogs =>
-      _allFoodLogs.where((f) => f.monthKey == _selectedMonthKey).toList();
-
-  List<SettlementModel> get monthSettlements => _allSettlements
-      .where((s) => s.monthKey == _selectedMonthKey)
-      .toList();
-
   static bool isNotificationEnabled(
     FlatNotificationModel item,
     SettingsController settings,
@@ -146,10 +129,6 @@ class FlatMateController extends ChangeNotifier {
     switch (item.type) {
       case NotificationType.expense:
         return settings.expenseAlerts;
-      case NotificationType.meal:
-        return settings.mealReminders;
-      case NotificationType.settlement:
-        return settings.settlementAlerts;
       case NotificationType.member:
         return true;
     }
@@ -170,14 +149,11 @@ class FlatMateController extends ChangeNotifier {
       monthKey: _selectedMonthKey,
       members: _flat?.members ?? const [],
       expenses: _allExpenses,
-      meals: const [],
-      settlements: _allSettlements,
     );
   }
 
   void _init() {
     _lastExpenseAlerts = _settings.expenseAlerts;
-    _lastSettlementAlerts = _settings.settlementAlerts;
     _lastMonthlyReportAlerts = _settings.monthlyReportAlerts;
     _settings.addListener(_onSettingsChanged);
 
@@ -196,27 +172,14 @@ class FlatMateController extends ChangeNotifier {
 
   void _onSettingsChanged() {
     final prevExpense = _lastExpenseAlerts;
-    final prevSettlement = _lastSettlementAlerts;
     final prevReport = _lastMonthlyReportAlerts;
 
     _lastExpenseAlerts = _settings.expenseAlerts;
-    _lastSettlementAlerts = _settings.settlementAlerts;
     _lastMonthlyReportAlerts = _settings.monthlyReportAlerts;
 
     if (prevExpense && !_settings.expenseAlerts) {
       for (final n in _notifications) {
         if (n.type == NotificationType.expense) {
-          unawaited(
-            LocalNotificationService.instance.cancelNotification(
-              n.id.hashCode & 0x7fffffff,
-            ),
-          );
-        }
-      }
-    }
-    if (prevSettlement && !_settings.settlementAlerts) {
-      for (final n in _notifications) {
-        if (n.type == NotificationType.settlement) {
           unawaited(
             LocalNotificationService.instance.cancelNotification(
               n.id.hashCode & 0x7fffffff,
@@ -238,7 +201,6 @@ class FlatMateController extends ChangeNotifier {
     }
 
     if ((!prevExpense && _settings.expenseAlerts) ||
-        (!prevSettlement && _settings.settlementAlerts) ||
         (!prevReport && _settings.monthlyReportAlerts)) {
       unawaited(LocalNotificationService.instance.requestPermissionIfNeeded());
     }
@@ -457,15 +419,9 @@ class FlatMateController extends ChangeNotifier {
   Future<void> _clearFlatSubscriptions() async {
     await _flatSub?.cancel();
     await _expensesSub?.cancel();
-    await _mealsSub?.cancel();
-    await _foodLogsSub?.cancel();
-    await _settlementsSub?.cancel();
     await _notifsSub?.cancel();
     _flat = null;
     _allExpenses = const [];
-    _allMeals = const [];
-    _allFoodLogs = const [];
-    _allSettlements = const [];
     _notifications = const [];
     _pendingPruneDocIds.clear();
   }
@@ -520,42 +476,6 @@ class FlatMateController extends ChangeNotifier {
       );
       notifyListeners();
       _maybeSendMonthlyReportNotification();
-    });
-
-    _mealsSub = _repo.watchMeals(flatId).listen((items) {
-      _allMeals = _retainAndSchedulePrune<MealEntryModel>(
-        flatId: flatId,
-        subcollection: 'meals',
-        items: items,
-        isRetained: (m) => AppFormatters.isMonthRetained(m.monthKey, count: 5),
-        isExpired: (m) => AppFormatters.isMonthExpired(m.monthKey, count: 5),
-        idOf: (m) => m.id,
-      );
-      notifyListeners();
-    });
-
-    _foodLogsSub = _repo.watchFoodLogs(flatId).listen((items) {
-      _allFoodLogs = _retainAndSchedulePrune<FoodLogModel>(
-        flatId: flatId,
-        subcollection: 'foodLogs',
-        items: items,
-        isRetained: (f) => AppFormatters.isMonthRetained(f.monthKey, count: 5),
-        isExpired: (f) => AppFormatters.isMonthExpired(f.monthKey, count: 5),
-        idOf: (f) => f.id,
-      );
-      notifyListeners();
-    });
-
-    _settlementsSub = _repo.watchSettlements(flatId).listen((items) {
-      _allSettlements = _retainAndSchedulePrune<SettlementModel>(
-        flatId: flatId,
-        subcollection: 'settlements',
-        items: items,
-        isRetained: (s) => AppFormatters.isMonthRetained(s.monthKey, count: 5),
-        isExpired: (s) => AppFormatters.isMonthExpired(s.monthKey, count: 5),
-        idOf: (s) => s.id,
-      );
-      notifyListeners();
     });
 
     _notifsSub = _repo.watchNotifications(flatId).listen((items) {
@@ -613,9 +533,6 @@ class FlatMateController extends ChangeNotifier {
 
   bool _pruneLoadedCollections(String flatId) {
     final prevExp = _allExpenses.length;
-    final prevMeals = _allMeals.length;
-    final prevLogs = _allFoodLogs.length;
-    final prevSet = _allSettlements.length;
     final prevNotifs = _notifications.length;
 
     _allExpenses = _retainAndSchedulePrune<ExpenseModel>(
@@ -625,30 +542,6 @@ class FlatMateController extends ChangeNotifier {
       isRetained: (e) => AppFormatters.isMonthRetained(e.monthKey, count: 5),
       isExpired: (e) => AppFormatters.isMonthExpired(e.monthKey, count: 5),
       idOf: (e) => e.id,
-    );
-    _allMeals = _retainAndSchedulePrune<MealEntryModel>(
-      flatId: flatId,
-      subcollection: 'meals',
-      items: _allMeals,
-      isRetained: (m) => AppFormatters.isMonthRetained(m.monthKey, count: 5),
-      isExpired: (m) => AppFormatters.isMonthExpired(m.monthKey, count: 5),
-      idOf: (m) => m.id,
-    );
-    _allFoodLogs = _retainAndSchedulePrune<FoodLogModel>(
-      flatId: flatId,
-      subcollection: 'foodLogs',
-      items: _allFoodLogs,
-      isRetained: (f) => AppFormatters.isMonthRetained(f.monthKey, count: 5),
-      isExpired: (f) => AppFormatters.isMonthExpired(f.monthKey, count: 5),
-      idOf: (f) => f.id,
-    );
-    _allSettlements = _retainAndSchedulePrune<SettlementModel>(
-      flatId: flatId,
-      subcollection: 'settlements',
-      items: _allSettlements,
-      isRetained: (s) => AppFormatters.isMonthRetained(s.monthKey, count: 5),
-      isExpired: (s) => AppFormatters.isMonthExpired(s.monthKey, count: 5),
-      idOf: (s) => s.id,
     );
     _notifications = _retainAndSchedulePrune<FlatNotificationModel>(
       flatId: flatId,
@@ -662,9 +555,6 @@ class FlatMateController extends ChangeNotifier {
     );
 
     return prevExp != _allExpenses.length ||
-        prevMeals != _allMeals.length ||
-        prevLogs != _allFoodLogs.length ||
-        prevSet != _allSettlements.length ||
         prevNotifs != _notifications.length;
   }
 
@@ -1096,188 +986,9 @@ class FlatMateController extends ChangeNotifier {
     );
   }
 
-  Future<void> addOutOfPocketBazaar({
-    required FlatMember buyer,
-    required String title,
-    required double amount,
-    required String note,
-    required DateTime date,
-    bool reimburseNow = false,
-    PaymentMethod method = PaymentMethod.cash,
-  }) async {
-    if (_flat == null || _user == null) return;
-    if (!isManager && buyer.uid != _user!.uid) return;
-
-    final monthKey =
-        '${date.year}-${date.month.toString().padLeft(2, '0')}';
-    final now = RealTimeClock.now();
-    final exp = ExpenseModel(
-      id: '',
-      flatId: _flat!.id,
-      monthKey: monthKey,
-      title: title.trim(),
-      category: ExpenseCategory.grocery,
-      amount: amount,
-      paidByUid: buyer.uid,
-      paidByName: buyer.name,
-      splitAmongUids: _flat!.memberIds,
-      note: note.trim(),
-      date: date,
-      createdAt: now,
-    );
-    await _repo.addExpense(
-      flatId: _flat!.id,
-      expense: exp,
-      createNotification: true,
-    );
-
-    if (reimburseNow && isManager) {
-      FlatMember? managerMember;
-      for (final m in _flat!.members) {
-        if (m.isManager) {
-          managerMember = m;
-          break;
-        }
-      }
-      managerMember ??= _flat!.memberById(_user!.uid);
-      if (managerMember != null && managerMember.uid != buyer.uid) {
-        final s = SettlementModel(
-          id: '',
-          flatId: _flat!.id,
-          monthKey: monthKey,
-          fromUid: managerMember.uid,
-          fromName: managerMember.name,
-          toUid: buyer.uid,
-          toName: buyer.name,
-          amount: amount,
-          method: method,
-          note: note.trim().isNotEmpty
-              ? note.trim()
-              : _settings.strings.bazaarReimbursementDefaultNote,
-          date: date,
-          createdAt: now,
-        );
-        await _repo.addSettlement(
-          flatId: _flat!.id,
-          settlement: s,
-          createNotification: true,
-        );
-      }
-    }
-  }
-
   Future<void> deleteExpense(String expenseId) async {
     if (_flat == null || !isManager) return;
     await _repo.deleteExpense(flatId: _flat!.id, expenseId: expenseId);
-  }
-
-  Future<void> saveDailyMeals({
-    required DateTime date,
-    required Map<String, ({double b, double l, double d, double g})> counts,
-  }) async {
-    if (_flat == null || _user == null || !isManager) return;
-    final mKey = '${date.year}-${date.month.toString().padLeft(2, '0')}';
-    final dKey =
-        '$mKey-${date.day.toString().padLeft(2, '0')}';
-    final now = RealTimeClock.now();
-
-    final entries = <MealEntryModel>[];
-    for (final m in _flat!.members) {
-      final c = counts[m.uid] ?? (b: 0.0, l: 0.0, d: 0.0, g: 0.0);
-      entries.add(
-        MealEntryModel(
-          id: '${dKey}_${m.uid}',
-          flatId: _flat!.id,
-          monthKey: mKey,
-          dateKey: dKey,
-          date: date,
-          memberUid: m.uid,
-          memberName: m.name,
-          breakfast: c.b,
-          lunch: c.l,
-          dinner: c.d,
-          guest: c.g,
-          updatedByUid: _user!.uid,
-          updatedAt: now,
-        ),
-      );
-    }
-
-    await _repo.saveDailyMealsBatch(
-      flatId: _flat!.id,
-      entries: entries,
-      actor: _user!,
-      createNotification: true,
-    );
-  }
-
-  Future<void> saveFoodLog({
-    required DateTime date,
-    required FlatMember member,
-    required String breakfastText,
-    required String lunchText,
-    required String dinnerText,
-  }) async {
-    if (_flat == null || _user == null) return;
-    if (!isManager && member.uid != _user!.uid) return;
-    final mKey = '${date.year}-${date.month.toString().padLeft(2, '0')}';
-    final dKey = '$mKey-${date.day.toString().padLeft(2, '0')}';
-    final log = FoodLogModel(
-      id: '${dKey}_${member.uid}',
-      flatId: _flat!.id,
-      monthKey: mKey,
-      dateKey: dKey,
-      date: date,
-      memberUid: member.uid,
-      memberName: member.name,
-      breakfastText: breakfastText.trim(),
-      lunchText: lunchText.trim(),
-      dinnerText: dinnerText.trim(),
-      updatedByUid: _user!.uid,
-      updatedAt: RealTimeClock.now(),
-    );
-    await _repo.saveFoodLog(
-      flatId: _flat!.id,
-      log: log,
-      actor: _user!,
-      createNotification: true,
-    );
-  }
-
-  Future<void> addSettlement({
-    required FlatMember from,
-    required FlatMember to,
-    required double amount,
-    required PaymentMethod method,
-    required String note,
-    required DateTime date,
-  }) async {
-    if (_flat == null || !isManager) return;
-    final mKey = '${date.year}-${date.month.toString().padLeft(2, '0')}';
-    final s = SettlementModel(
-      id: '',
-      flatId: _flat!.id,
-      monthKey: mKey,
-      fromUid: from.uid,
-      fromName: from.name,
-      toUid: to.uid,
-      toName: to.name,
-      amount: amount,
-      method: method,
-      note: note.trim(),
-      date: date,
-      createdAt: RealTimeClock.now(),
-    );
-    await _repo.addSettlement(
-      flatId: _flat!.id,
-      settlement: s,
-      createNotification: true,
-    );
-  }
-
-  Future<void> deleteSettlement(String settlementId) async {
-    if (_flat == null || !isManager) return;
-    await _repo.deleteSettlement(flatId: _flat!.id, settlementId: settlementId);
   }
 
   Future<void> markAllNotificationsRead() async {
@@ -1343,9 +1054,6 @@ class FlatMateController extends ChangeNotifier {
     _allUsersSub?.cancel();
     _flatSub?.cancel();
     _expensesSub?.cancel();
-    _mealsSub?.cancel();
-    _foodLogsSub?.cancel();
-    _settlementsSub?.cancel();
     _notifsSub?.cancel();
     _connSub?.cancel();
     super.dispose();
