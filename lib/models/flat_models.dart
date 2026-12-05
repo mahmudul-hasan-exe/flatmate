@@ -196,6 +196,7 @@ enum ExpenseCategory {
   rent,
   electricity,
   gas,
+  gasCylinder,
   water,
   internet,
   maid,
@@ -213,6 +214,7 @@ enum ExpenseCategory {
       this == ExpenseCategory.rent ||
       this == ExpenseCategory.electricity ||
       this == ExpenseCategory.gas ||
+      this == ExpenseCategory.gasCylinder ||
       this == ExpenseCategory.water ||
       this == ExpenseCategory.internet ||
       this == ExpenseCategory.maid ||
@@ -230,6 +232,8 @@ enum ExpenseCategory {
         return s.catElectricity;
       case ExpenseCategory.gas:
         return s.catGas;
+      case ExpenseCategory.gasCylinder:
+        return s.catGasCylinder;
       case ExpenseCategory.water:
         return s.catWater;
       case ExpenseCategory.internet:
@@ -254,6 +258,8 @@ enum ExpenseCategory {
       case ExpenseCategory.electricity:
         return IconlyLight.activity;
       case ExpenseCategory.gas:
+        return IconlyLight.chart;
+      case ExpenseCategory.gasCylinder:
         return IconlyLight.chart;
       case ExpenseCategory.water:
         return IconlyLight.filter_2;

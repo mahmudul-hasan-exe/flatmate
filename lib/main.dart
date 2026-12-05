@@ -8,11 +8,11 @@ import 'controllers/flatmate_controller.dart';
 import 'controllers/settings_controller.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/minimal_components.dart';
 import 'firebase_options.dart';
 import 'screens/auth_screen.dart';
 import 'screens/flat_onboarding_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/splash_screen.dart';
 import 'services/firebase_repository.dart';
 import 'services/local_notification_service.dart';
 
@@ -93,10 +93,17 @@ class _RootRouter extends StatefulWidget {
 }
 
 class _RootRouterState extends State<_RootRouter> with WidgetsBindingObserver {
+  bool _minSplashElapsed = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    Future<void>.delayed(const Duration(milliseconds: 900), () {
+      if (mounted) {
+        setState(() => _minSplashElapsed = true);
+      }
+    });
   }
 
   @override
@@ -115,23 +122,23 @@ class _RootRouterState extends State<_RootRouter> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final ctrl = context.watch<FlatMateController>();
-    final s = context.watch<SettingsController>().strings;
 
-    if (ctrl.isInitializing ||
-        (ctrl.isAuthenticated && ctrl.isLoadingFlat && !ctrl.hasActiveFlat)) {
-      return Scaffold(
-        body: MinimalLoadingState(label: s.loadingLabel),
-      );
+    final Widget next;
+    if (!_minSplashElapsed || ctrl.isInitializing) {
+      next = const SplashScreen(key: ValueKey('splash'));
+    } else if (!ctrl.isAuthenticated) {
+      next = const AuthScreen(key: ValueKey('auth'));
+    } else if (!ctrl.hasActiveFlat && !ctrl.isLoadingFlat) {
+      next = const FlatOnboardingScreen(key: ValueKey('onboarding'));
+    } else {
+      next = const MainShell(key: ValueKey('main'));
     }
 
-    if (!ctrl.isAuthenticated) {
-      return const AuthScreen();
-    }
-
-    if (!ctrl.hasActiveFlat) {
-      return const FlatOnboardingScreen();
-    }
-
-    return const MainShell();
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeIn,
+      child: next,
+    );
   }
 }

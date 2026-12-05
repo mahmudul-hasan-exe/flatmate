@@ -46,7 +46,7 @@ rules_version = '2';
 // Fields:
 //   - monthKey: string (required, 1..20 chars) - YYYY-MM month key
 //   - title: string (required, 1..200 chars) - expense description
-//   - category: string (required, enum) - foodMoney|grocery|rent|electricity|gas|water|internet|maid|service|household
+//   - category: string (required, enum) - foodMoney|grocery|rent|electricity|gas|gasCylinder|water|internet|maid|service|household
 //   - amount: number (required, > 0 and <= 100000000) - expense amount
 //   - paidByUid: string (required, 1..128 chars) - payer member ID
 //   - paidByName: string (required, 1..100 chars) - payer display name
@@ -205,8 +205,8 @@ service cloud.firestore {
         validStringLength('title', 1, 200) &&
         data.category is string &&
         data.category in [
-          'foodMoney', 'grocery', 'rent', 'electricity', 'gas', 'water',
-          'internet', 'maid', 'service', 'household'
+          'foodMoney', 'grocery', 'rent', 'electricity', 'gas', 'gasCylinder',
+          'water', 'internet', 'maid', 'service', 'household'
         ] &&
         data.amount is number && data.amount > 0 && data.amount <= 100000000 &&
         validStringLength('paidByUid', 1, 128) &&

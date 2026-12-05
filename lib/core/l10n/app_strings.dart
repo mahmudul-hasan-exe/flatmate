@@ -246,6 +246,7 @@ class AppStrings {
   String get catRent => _t('বাসা ভাড়া', 'House Rent');
   String get catElectricity => _t('বিদ্যুৎ বিল', 'Electricity');
   String get catGas => _t('গ্যাস বিল', 'Gas Bill');
+  String get catGasCylinder => _t('গ্যাস সিলিন্ডার', 'Gas Cylinder');
   String get catWater => _t('পানি বিল', 'Water Bill');
   String get catInternet => _t('ইন্টারনেট ও ওয়াইফাই', 'Internet');
   String get catMaid => _t('বুয়া ও পরিচ্ছন্নতা', 'Housekeeping');

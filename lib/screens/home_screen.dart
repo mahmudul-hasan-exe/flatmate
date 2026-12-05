@@ -34,7 +34,7 @@ class HomeScreen extends StatelessWidget {
 
     final flat = ctrl.flat;
     if (flat == null) {
-      return MinimalLoadingState(label: s.loadingLabel);
+      return const _HomeLoadingView();
     }
 
     final summary = ctrl.monthlySummary;
@@ -856,6 +856,151 @@ class _ExpenseListRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Pulsing monochrome skeleton loading view for HomeScreen.
+class _HomeLoadingView extends StatefulWidget {
+  const _HomeLoadingView();
+
+  @override
+  State<_HomeLoadingView> createState() => _HomeLoadingViewState();
+}
+
+class _HomeLoadingViewState extends State<_HomeLoadingView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+  late final Animation<double> _opacity;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat(reverse: true);
+    _opacity = Tween<double>(begin: 0.45, end: 0.9).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return FadeTransition(
+      opacity: _opacity,
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        children: [
+          Row(
+            children: [
+              _SkeletonBox(width: 140, height: 18, color: palette.subtle),
+              const SizedBox(width: 10),
+              _SkeletonBox(width: 72, height: 16, color: palette.subtle),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              _SkeletonBox(
+                width: 84,
+                height: 32,
+                radius: 999,
+                color: palette.subtle,
+              ),
+              const SizedBox(width: 8),
+              _SkeletonBox(
+                width: 84,
+                height: 32,
+                radius: 999,
+                color: palette.subtle,
+              ),
+              const SizedBox(width: 8),
+              _SkeletonBox(
+                width: 84,
+                height: 32,
+                radius: 999,
+                color: palette.subtle,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _SkeletonBox(
+            width: double.infinity,
+            height: 148,
+            radius: 16,
+            color: palette.card,
+            borderColor: palette.border,
+          ),
+          const SizedBox(height: 20),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            childAspectRatio: 1.45,
+            children: [
+              for (var i = 0; i < 4; i++)
+                _SkeletonBox(
+                  width: double.infinity,
+                  height: 92,
+                  radius: 16,
+                  color: palette.card,
+                  borderColor: palette.border,
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _SkeletonBox(
+            width: double.infinity,
+            height: 132,
+            radius: 16,
+            color: palette.card,
+            borderColor: palette.border,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SkeletonBox extends StatelessWidget {
+  final double width;
+  final double height;
+  final double radius;
+  final Color color;
+  final Color? borderColor;
+
+  const _SkeletonBox({
+    required this.width,
+    required this.height,
+    this.radius = 8,
+    required this.color,
+    this.borderColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+        border: borderColor != null
+            ? Border.all(color: borderColor!, width: 1)
+            : null,
       ),
     );
   }

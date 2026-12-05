@@ -321,7 +321,7 @@ class FlatMateController extends ChangeNotifier {
     try {
       initialFlat = await _repo.resolveFlatForUser(
         user,
-        preferCache: !persist,
+        preferCache: true,
       );
     } catch (_) {}
 
@@ -391,6 +391,9 @@ class FlatMateController extends ChangeNotifier {
           (resolvedUpdatedUser.activeFlatId ?? '').isNotEmpty) {
         _bindFlatStreams(resolvedUpdatedUser.activeFlatId);
       }
+      notifyListeners();
+    }, onError: (_) {
+      _loadingFlat = false;
       notifyListeners();
     });
   }
@@ -462,6 +465,9 @@ class FlatMateController extends ChangeNotifier {
       if (wasManager != isManager) {
         _syncAllUsersSubscription();
       }
+      notifyListeners();
+    }, onError: (_) {
+      _loadingFlat = false;
       notifyListeners();
     });
 

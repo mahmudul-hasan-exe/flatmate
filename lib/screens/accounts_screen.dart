@@ -164,6 +164,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 for (final m in ctrl.flat?.members ?? const [])
                                   m.uid,
                               },
+                              showGasCylinderDateCard:
+                                  _view == _AccountsView.bills,
+                              gasCylinderDate: ctrl.flat?.gasCylinderDate,
+                              onPickGasCylinderDate: ctrl.isManager
+                                  ? () async {
+                                      final now = DateTime.now();
+                                      final initial =
+                                          ctrl.flat?.gasCylinderDate ?? now;
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate:
+                                            initial.isAfter(now) ? now : initial,
+                                        firstDate: DateTime(now.year - 2),
+                                        lastDate: now,
+                                      );
+                                      if (picked != null) {
+                                        await ctrl.updateGasCylinderDate(picked);
+                                      }
+                                    }
+                                  : null,
                             ),
                             const SizedBox(height: 22),
                           ],
@@ -422,23 +442,31 @@ class _CategoryBentoGrid extends StatelessWidget {
   final Map<ExpenseCategory, double> categoryTotals;
   final List<ExpenseModel> expenses;
   final Set<String> memberUids;
+  final bool showGasCylinderDateCard;
+  final DateTime? gasCylinderDate;
+  final VoidCallback? onPickGasCylinderDate;
 
   const _CategoryBentoGrid({
     required this.categories,
     required this.categoryTotals,
     required this.expenses,
     required this.memberUids,
+    this.showGasCylinderDateCard = false,
+    this.gasCylinderDate,
+    this.onPickGasCylinderDate,
   });
 
   @override
   Widget build(BuildContext context) {
     final s = context.watch<SettingsController>().strings;
     final palette = context.palette;
+    final totalItems =
+        categories.length + (showGasCylinderDateCard ? 1 : 0);
 
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: categories.length,
+      itemCount: totalItems,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         crossAxisSpacing: 12,
@@ -446,6 +474,71 @@ class _CategoryBentoGrid extends StatelessWidget {
         mainAxisExtent: 136,
       ),
       itemBuilder: (context, idx) {
+        if (showGasCylinderDateCard && idx == categories.length) {
+          final date = gasCylinderDate;
+          return BentoCard(
+            onTap: onPickGasCylinderDate,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: palette.subtle,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        IconlyLight.chart,
+                        size: 17,
+                        color: palette.primaryText,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (onPickGasCylinderDate != null)
+                      Icon(
+                        IconlyLight.calendar,
+                        size: 16,
+                        color: palette.secondaryText,
+                      ),
+                  ],
+                ),
+                const Spacer(),
+                Text(
+                  s.gasCylinderLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  date != null
+                      ? AppFormatters.date(date, s.isBangla, includeYear: true)
+                      : s.supplyDateNotSet,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                if (date != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    AppFormatters.daysAgoLabel(
+                      AppFormatters.daysSince(date),
+                      s.isBangla,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
+
         final cat = categories[idx];
         final total = categoryTotals[cat] ?? 0.0;
         final memberCount = memberUids.length;

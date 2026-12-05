@@ -18,8 +18,37 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
+  late final AnimationController _pageAnimController;
+  late final Animation<double> _pageFadeAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+      value: 1.0,
+    );
+    _pageFadeAnimation = CurvedAnimation(
+      parent: _pageAnimController,
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _pageAnimController.dispose();
+    super.dispose();
+  }
+
+  void _selectTab(int idx) {
+    if (idx == _currentIndex) return;
+    setState(() => _currentIndex = idx);
+    _pageAnimController.forward(from: 0.0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +64,7 @@ class _MainShellState extends State<MainShell> {
 
     final pages = <Widget>[
       HomeScreen(
-        onNavigateTab: (idx) => setState(() => _currentIndex = idx),
+        onNavigateTab: _selectTab,
       ),
       const AccountsScreen(),
       const SettingsScreen(),
@@ -55,25 +84,28 @@ class _MainShellState extends State<MainShell> {
           );
         },
       ),
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
+      body: FadeTransition(
+        opacity: _pageFadeAnimation,
+        child: IndexedStack(
+          index: _currentIndex,
+          children: pages,
+        ),
       ),
-      bottomNavigationBar: _MinimalBottomNavBar(
+      bottomNavigationBar: FloatingPillNavBar(
         currentIndex: _currentIndex,
-        onSelect: (idx) => setState(() => _currentIndex = idx),
+        onSelect: _selectTab,
         items: [
-          _NavItemData(
+          NavItemData(
             label: s.navHome,
             lightIcon: IconlyLight.home,
             boldIcon: IconlyBold.home,
           ),
-          _NavItemData(
+          NavItemData(
             label: s.navAccounts,
             lightIcon: IconlyLight.wallet,
             boldIcon: IconlyBold.wallet,
           ),
-          _NavItemData(
+          NavItemData(
             label: s.navSettings,
             lightIcon: IconlyLight.setting,
             boldIcon: IconlyBold.setting,
@@ -84,26 +116,27 @@ class _MainShellState extends State<MainShell> {
   }
 }
 
-class _NavItemData {
+class NavItemData {
   final String label;
   final IconData lightIcon;
   final IconData boldIcon;
 
-  const _NavItemData({
+  const NavItemData({
     required this.label,
     required this.lightIcon,
     required this.boldIcon,
   });
 }
 
-/// Flat surface bottom navigation (~64px height + safe area) with 1px top border.
+/// Floating pill-shaped bottom navigation bar with a smoothly sliding active pill.
 /// Selected icons use IconlyBold; unselected icons use IconlyLight.
-class _MinimalBottomNavBar extends StatelessWidget {
+class FloatingPillNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onSelect;
-  final List<_NavItemData> items;
+  final List<NavItemData> items;
 
-  const _MinimalBottomNavBar({
+  const FloatingPillNavBar({
+    super.key,
     required this.currentIndex,
     required this.onSelect,
     required this.items,
@@ -113,62 +146,137 @@ class _MinimalBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: palette.card,
-        border: Border(
-          top: BorderSide(color: palette.border, width: 1),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+        child: Container(
           height: 64,
-          child: Row(
-            children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: currentIndex == i,
-                    label: items[i].label,
-                    child: InkWell(
-                      onTap: () => onSelect(i),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            currentIndex == i
-                                ? items[i].boldIcon
-                                : items[i].lightIcon,
-                            size: 20,
-                            color: currentIndex == i
-                                ? palette.primaryText
-                                : palette.secondaryText,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            items[i].label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  fontSize: 11.5,
-                                  fontWeight: currentIndex == i
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: currentIndex == i
-                                      ? palette.primaryText
-                                      : palette.secondaryText,
-                                ),
-                          ),
-                        ],
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: palette.card,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: palette.border, width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: palette.isDark ? 0.35 : 0.06),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final count = items.isEmpty ? 1 : items.length;
+              final itemWidth = constraints.maxWidth / count;
+              final safeIndex = currentIndex.clamp(0, count - 1);
+
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    left: safeIndex * itemWidth,
+                    top: 0,
+                    bottom: 0,
+                    width: itemWidth,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: palette.subtle,
+                        borderRadius: BorderRadius.circular(999),
                       ),
                     ),
                   ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Expanded(
+                          child: _FloatingPillNavItem(
+                            item: items[i],
+                            selected: currentIndex == i,
+                            onTap: () => onSelect(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingPillNavItem extends StatelessWidget {
+  final NavItemData item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FloatingPillNavItem({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+          fontSize: 11.5,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          color: selected ? palette.primaryText : palette.secondaryText,
+        );
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          splashColor: palette.primaryText.withValues(alpha: 0.06),
+          highlightColor: Colors.transparent,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.06 : 1.0,
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  child: Icon(
+                    selected ? item.boldIcon : item.lightIcon,
+                    key: ValueKey<bool>(selected),
+                    size: 20,
+                    color:
+                        selected ? palette.primaryText : palette.secondaryText,
+                  ),
                 ),
+              ),
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                style: labelStyle ??
+                    TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color:
+                          selected ? palette.primaryText : palette.secondaryText,
+                    ),
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
           ),
         ),

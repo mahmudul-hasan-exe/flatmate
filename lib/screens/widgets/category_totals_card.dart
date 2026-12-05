@@ -36,6 +36,8 @@ class CategoryTotalsCard extends StatelessWidget {
 
     final categories = <ExpenseCategory>[
       ..._coreBillCategories,
+      if ((summary.categoryTotals[ExpenseCategory.gasCylinder] ?? 0) > 0)
+        ExpenseCategory.gasCylinder,
       if ((summary.categoryTotals[ExpenseCategory.service] ?? 0) > 0)
         ExpenseCategory.service,
       if ((summary.categoryTotals[ExpenseCategory.household] ?? 0) > 0)

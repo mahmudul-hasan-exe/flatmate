@@ -1,6 +1,7 @@
 import 'package:flatmate/controllers/flatmate_controller.dart';
 import 'package:flatmate/controllers/settings_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flatmate/core/icons/iconly.dart';
 import 'package:flatmate/core/l10n/app_strings.dart';
 import 'package:flatmate/core/l10n/formatters.dart';
 import 'package:flatmate/core/theme/app_colors.dart';
@@ -9,6 +10,7 @@ import 'package:flatmate/core/widgets/minimal_components.dart';
 import 'package:flatmate/core/widgets/minimal_pill.dart';
 import 'package:flatmate/models/flat_models.dart';
 import 'package:flatmate/models/monthly_summary.dart';
+import 'package:flatmate/screens/main_shell.dart';
 import 'package:flatmate/screens/sheets/flatmate_sheets.dart';
 import 'package:flatmate/screens/widgets/category_totals_card.dart';
 import 'package:flatmate/screens/widgets/food_fund_tracker_card.dart';
@@ -821,6 +823,19 @@ void main() {
             date: now,
             createdAt: now,
           ),
+          ExpenseModel(
+            id: 'gc1',
+            flatId: 'f1',
+            monthKey: '2026-12',
+            title: 'গ্যাস সিলিন্ডার',
+            category: ExpenseCategory.gasCylinder,
+            amount: 1450,
+            paidByUid: 'u1',
+            paidByName: 'তানভীর',
+            splitAmongUids: const ['u1'],
+            date: now,
+            createdAt: now,
+          ),
         ],
       );
 
@@ -844,6 +859,10 @@ void main() {
       expect(find.text('৳ ১,৫০০'), findsOneWidget);
       expect(find.text('গ্যাস বিল'), findsOneWidget);
       expect(find.text('৳ ১,০৮০'), findsOneWidget);
+      expect(find.text('গ্যাস সিলিন্ডার'), findsOneWidget);
+      expect(find.text('৳ ১,৪৫০'), findsOneWidget);
+      expect(ExpenseCategory.gasCylinder.isBill, isTrue);
+      expect(ExpenseCategory.fromKey('gasCylinder'), ExpenseCategory.gasCylinder);
       expect(find.text('ভাড়া ও বিল'), findsNothing);
     });
 
@@ -923,6 +942,60 @@ void main() {
       await reloadedOn.load();
       expect(reloadedOn.expenseAlerts, isTrue);
       expect(reloadedOn.monthlyReportAlerts, isTrue);
+    });
+  });
+
+  group('FloatingPillNavBar', () {
+    testWidgets('renders all tabs and switches active pill on tap',
+        (tester) async {
+      var selectedIndex = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: const [FlatMatePalette.light]),
+          home: StatefulBuilder(
+            builder: (context, setState) {
+              return Scaffold(
+                body: const SizedBox.shrink(),
+                bottomNavigationBar: FloatingPillNavBar(
+                  currentIndex: selectedIndex,
+                  onSelect: (idx) => setState(() => selectedIndex = idx),
+                  items: const [
+                    NavItemData(
+                      label: 'হোম',
+                      lightIcon: IconlyLight.home,
+                      boldIcon: IconlyBold.home,
+                    ),
+                    NavItemData(
+                      label: 'হিসাব',
+                      lightIcon: IconlyLight.wallet,
+                      boldIcon: IconlyBold.wallet,
+                    ),
+                    NavItemData(
+                      label: 'সেটিংস',
+                      lightIcon: IconlyLight.setting,
+                      boldIcon: IconlyBold.setting,
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      );
+
+      expect(find.text('হোম'), findsOneWidget);
+      expect(find.text('হিসাব'), findsOneWidget);
+      expect(find.text('সেটিংস'), findsOneWidget);
+      expect(find.byIcon(IconlyBold.home), findsOneWidget);
+      expect(find.byIcon(IconlyLight.wallet), findsOneWidget);
+
+      await tester.tap(find.text('হিসাব'));
+      await tester.pumpAndSettle();
+
+      expect(selectedIndex, 1);
+      expect(find.byIcon(IconlyLight.home), findsOneWidget);
+      expect(find.byIcon(IconlyBold.wallet), findsOneWidget);
     });
   });
 }

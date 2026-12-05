@@ -401,6 +401,7 @@ class MemberDetailSheet extends StatelessWidget {
   ];
 
   static const List<ExpenseCategory> _extraMemberCategories = <ExpenseCategory>[
+    ExpenseCategory.gasCylinder,
     ExpenseCategory.water,
     ExpenseCategory.maid,
     ExpenseCategory.service,
