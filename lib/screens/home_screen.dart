@@ -230,73 +230,6 @@ class FlatMembersScreen extends StatelessWidget {
   }
 }
 
-class _SupplySummaryTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final DateTime? date;
-  final bool isBangla;
-  final String notSetLabel;
-
-  const _SupplySummaryTile({
-    required this.icon,
-    required this.title,
-    required this.date,
-    required this.isBangla,
-    required this.notSetLabel,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = context.palette;
-    final hasDate = date != null;
-    final primaryText = hasDate
-        ? AppFormatters.daysAgoLabel(AppFormatters.daysSince(date!), isBangla)
-        : notSetLabel;
-    final dateText = hasDate
-        ? AppFormatters.date(date!, isBangla)
-        : '-';
-
-    return BentoCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: palette.subtle,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, size: 17, color: palette.primaryText),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 3),
-          Text(
-            primaryText,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            dateText,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _OverviewBody extends StatelessWidget {
   final FlatModel flat;
   final MonthlySummary summary;
@@ -574,27 +507,30 @@ class _OverviewBody extends StatelessWidget {
           CategoryTotalsCard(
             summary: summary,
             s: s,
+            showGasCylinderDateCard: true,
+            gasCylinderDate: flat.gasCylinderDate,
+            onGasCylinderTap: isManager
+                ? () async {
+                    final ctrl = context.read<FlatMateController>();
+                    final now = DateTime.now();
+                    final initial = flat.gasCylinderDate ?? now;
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: initial.isAfter(now) ? now : initial,
+                      firstDate: DateTime(now.year - 2),
+                      lastDate: now,
+                    );
+                    if (picked != null) {
+                      await ctrl.updateGasCylinderDate(picked);
+                    }
+                  }
+                : null,
             onCategoryTap: (cat) => showMinimalSheet<void>(
               context: context,
               builder: (_) => CategoryPaymentSheet(category: cat),
             ),
           ),
           const SizedBox(height: 24),
-
-          if (flat.gasCylinderDate != null) ...[
-            MinimalSectionHeader(title: s.suppliesSection),
-            SizedBox(
-              width: double.infinity,
-              child: _SupplySummaryTile(
-                icon: IconlyLight.chart,
-                title: s.gasCylinderLabel,
-                date: flat.gasCylinderDate,
-                isBangla: isBangla,
-                notSetLabel: s.supplyDateNotSet,
-              ),
-            ),
-            const SizedBox(height: 24),
-          ],
 
           // 5. Grouped Recent Expenses with Indented Dividers
           MinimalSectionHeader(
